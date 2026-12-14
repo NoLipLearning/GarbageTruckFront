@@ -18,4 +18,4 @@ This repo starts as a **plan for Claude Code to execute**. Nothing is built yet.
 | [CLAUDE.md](CLAUDE.md) | Rules for Claude Code sessions working in this repo |
 
 ## Status
-Planning. Next step: Milestone 0 in [docs/ROADMAP.md](docs/ROADMAP.md).
+Planning (roadmap v2, revised after the panel debate). Next step: Milestone 0 in [docs/ROADMAP.md](docs/ROADMAP.md).

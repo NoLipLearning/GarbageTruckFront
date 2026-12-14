@@ -82,12 +82,12 @@ in reverse, cab and third-person cameras.
 - Late join and drop-out supported mid-shift; seats free up automatically.
 
 ## 8. World
-- Fictional city "Port Ashby" built by `tools/citygen` from real OpenStreetMap
-  data of a real mid-size area, renamed, with elevation from public DEM data.
+- Fictional city "Port Ashby". Early Access: **hand-made**, dense (many stops per
+  100 m), up to 4 km². Post-EA: `tools/citygen` grows it from OpenStreetMap data.
 - Districts: suburbs (carts), old town (bags + alleys), downtown (dumpsters,
   loading docks, night routes), industrial (roll-offs), hills (steep, slow).
-- Size targets: Vertical slice 1 km²; Early Access 16 km² (4x4 km); stretch
-  64 km² with a highway ring.
+- Size targets: Vertical slice = gray-box street; Old Town 1 km²; Early Access
+  up to 4 km²; post-EA 16 km²+ via citygen. Stop density beats map size.
 - Sites: depot, fuel/CNG station, transfer station, MRF, landfill with scale
   house, repair shop.
 - Traffic: simple lane-following AI cars and pedestrians that react to the truck.
@@ -99,4 +99,5 @@ in reverse, cab and third-person cameras.
 - Later: split-screen 2 players, weekly challenge routes, workshop routes.
 
 ## 10. Out of scope for Early Access
+Early Access trucks are frozen to rear loader, front loader and landfill dozer (see ROADMAP.md).
 Full manual gearbox, VR, mod tools beyond data files, consoles.

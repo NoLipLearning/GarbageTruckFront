@@ -31,13 +31,17 @@ performance targets (see D-002 trigger in DECISIONS.md).
     driver, which matters most in a driving game. Server sanity-checks speed and
     teleports.
   - Containers: authority hands over to the peer that grabs it; returns to server
-    when it sleeps.
+    when it sleeps. **The server alone decides "container in hopper"** and applies
+    mass/volume once; clients only predict the visual.
+  - Step riders have **no physics while riding**: they attach to a seat slot on
+    the truck and get physics back on step-off.
   - Arm/tipper hydraulics follow the truck's authority.
 - Bandwidth budget: <= 64 kbit/s per client at 4 players. Sleeping bodies send
   nothing. Truck state at 30 Hz, containers at 15 Hz when awake.
 - Late join: server sends a snapshot of awake objects + stop state per chunk.
 
 ## Vehicle physics (decision D-004)
+- Physics tick 120 Hz (heavy trucks on stiff springs jitter at 60 Hz).
 - Custom raycast-suspension vehicle on a `RigidBody3D` (not `VehicleBody3D`):
   per-wheel spring/damper, Pacejka-lite tire curve, engine torque curve, auto
   gearbox, differential, air brake model.
@@ -56,8 +60,8 @@ performance targets (see D-002 trigger in DECISIONS.md).
 - Litter: split bags spawn a few pickup-able debris meshes.
 
 ## Landfill heightfield (the "dirt" system)
-- Working face is a 128x128 m grid at 0.25 m resolution, stored as height +
-  material density per cell.
+- Working face is a 128x128 m grid at 0.5 m resolution (256x256), stored as
+  **integer** height (mm) + material per cell, so peers can compare by hash.
 - Tipping adds material in a cone; a cellular-automata slump step runs at 10 Hz
   enforcing angle of repose; dozer blade and compactor drum write into the grid.
 - Mesh regen per 16x16 tile only when dirty. Runs on server, height deltas
