@@ -30,7 +30,8 @@ permission for a cameo, record it in `docs/DECISIONS.md` first.
   politics. Keep the symbols on this character's cosmetics only (not on company
   branding or the UI), so a "plain uniform" option can be offered later if a store
   or rating board asks.
-- Inspiration: the garbage-truck officer character Eric mentioned.
+- Inspiration only: a garbage-truck officer character from a separate game Eric
+  mentioned (Paid Leave PD). The Colonel is original; nothing is taken from that game.
 
 ### "Rookie" and "Old Timer"
 - Plain modern sanitation workers, so not everyone has to play a bit character.

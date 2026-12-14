@@ -41,9 +41,9 @@ Source: [Steam page](https://store.steampowered.com/app/5600460/Dirt_Works/),
   [channel video example](https://www.youtube.com/watch?v=IfGIP-iBhY4).
   We make an **original** character in that spirit (see CHARACTERS.md). Using the
   creator's actual name, voice or face needs their written OK.
-- **Garbage-truck Confederate officer from "the Paid Leave PD game"**: we could not
-  identify this game from web searches. Open question for the user. Meanwhile
-  CHARACTERS.md has an original 1860s-officer crew boss.
+- **Garbage-truck Confederate officer from "the Paid Leave PD game"**: Paid Leave PD
+  is a separate game that Eric mentioned only as inspiration. The Colonel is an
+  original character and nothing in this project depends on or uses that game.
 
 ## Real-world sanitation facts to model
 - Truck types: rear loader (crew throws bags/tips carts), automated side loader
