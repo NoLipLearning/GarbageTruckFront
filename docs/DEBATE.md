@@ -35,7 +35,8 @@ Their verdicts, where they agreed, where they split, and what changed.
   side activity, not the headline feature.
 - **The Colonel's gray officer coat.** ENTP and INTJ: even without flags, an 1860s
   gray coat reads one specific way and adds rating/streamer risk. ESFP: the bit is
-  the fun. **Unresolved, it's Eric's call** (see the open question in the thread).
+  the fun. **Eric decided (2026-12-14): full Confederate look**, kept to this character's
+  cosmetics so it can be swapped later if a store or rating board requires it.
 
 ## What changed in the plan
 1. **New M0.5 netcode spike** (ISTP): cube truck, one rider, one bag, 150 ms fake lag.

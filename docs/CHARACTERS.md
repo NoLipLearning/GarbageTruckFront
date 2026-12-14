@@ -24,9 +24,12 @@ permission for a cameo, record it in `docs/DECISIONS.md` first.
 - Gameplay hook: **Orders.** The player using the Colonel can ping targets
   (bins, blocked alleys) that show for the whole crew and give a small pay bonus
   when the crew completes them in order.
-- Design rule: period uniform as costume comedy only. **No Confederate battle flag
-  or other secession symbols in game art.** That keeps store ratings, streamers and
-  the wider community on side. (Open question for Eric, see DEBATE.md.)
+- Design rule (Eric's decision, 2026-12-14): **full Confederate officer look**,
+  gray frock coat, kepi and Confederate insignia/flag details, in the War of Rights
+  reenactor spirit. It's played as costume comedy about a garbage boss, not as
+  politics. Keep the symbols on this character's cosmetics only (not on company
+  branding or the UI), so a "plain uniform" option can be offered later if a store
+  or rating board asks.
 - Inspiration: the garbage-truck officer character Eric mentioned.
 
 ### "Rookie" and "Old Timer"

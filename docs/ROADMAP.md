@@ -64,7 +64,7 @@ Route generator from service points, dispatcher UI + minimap, money/wages/fuel, 
 Front loader (forks over cab; acceptance: lift and replace a dumpster within 20 cm). Compactor, airspace metric, Landfill Sandbox mode.
 
 ## M7. Characters, audio, life
-Final Lou Loader and Colonel models (after the open costume decision), dispatcher voice, simple traffic AI, pedestrians, rain.
+Final Lou Loader and Colonel models (Colonel: full Confederate look, per CHARACTERS.md), dispatcher voice, simple traffic AI, pedestrians, rain.
 
 ## M8. Early Access prep
 GodotSteam lobbies/invites, settings, performance pass, map up to 4 km², credits, store page.
