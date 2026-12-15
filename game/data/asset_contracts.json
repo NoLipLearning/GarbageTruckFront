@@ -1,0 +1,12 @@
+{
+  "_doc": "Required node names inside each .glb. See docs/ASSET_SPEC.md. Checked by tests/unit/test_asset_contracts.gd.",
+  "vehicles/rear_loader.glb": ["Chassis", "Cab", "Body", "Hopper", "Tailgate", "PackerBlade", "Tipper", "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR", "Step_L", "Step_R", "Seat_Driver", "Col_Chassis"],
+  "vehicles/front_loader.glb": ["Chassis", "Cab", "Body", "Arms", "Forks", "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR", "Seat_Driver", "Col_Chassis"],
+  "vehicles/dozer.glb": ["Chassis", "Cab", "Blade", "Track_L", "Track_R", "Seat_Driver", "Col_Chassis"],
+  "props/trash_bag.glb": ["Mesh", "Col_Body", "Grip"],
+  "props/cart_96gal.glb": ["Body", "Lid", "Wheel_L", "Wheel_R", "Col_Body", "Grip", "TipperBar"],
+  "props/dumpster_3yd.glb": ["Body", "Lid_L", "Lid_R", "Col_Body", "ForkPocket_L", "ForkPocket_R"],
+  "characters/crew_base.glb": ["Armature", "Body", "Head", "Hand_R", "Hand_L"],
+  "characters/hat_kepi.glb": ["Mesh", "Attach"],
+  "characters/hat_officer.glb": ["Mesh", "Attach"]
+}
