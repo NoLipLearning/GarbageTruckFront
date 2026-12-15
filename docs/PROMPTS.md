@@ -103,3 +103,62 @@ Build it in game/spike/ (throwaway, but tested):
    change for M1).
 Stop after M0.5. Don't start M1.
 ```
+
+## 3. Split between Claude Code and Codex (GPT-6.3 Astra)
+
+Who does what and why is in [MODEL_SPLIT.md](MODEL_SPLIT.md). Prompt 2 above is still
+Claude Code's M0.5 job. Below is Claude Code's follow-up queue, then Astra's.
+
+### Claude Code: after M0.5 merges
+```text
+Read CLAUDE.md, AGENTS.md, docs/MODEL_SPLIT.md, docs/ROADMAP.md, docs/TECH_ARCHITECTURE.md
+and docs/DECISIONS.md. You own the hard-systems work: M1 (VehicleCore, rear loader
+physics, hydraulics, mass/COM), then M3 (landfill heightfield spike, dozer, dirty-tile
+replication). Work one milestone task at a time, one branch `claude/<task>` and one
+draft PR each. Stay inside game/autoload, vehicles, pickup, sites, spike and tests; do
+not touch game/assets, ui, world or tools/blender (Astra owns those). Use the models
+from game/assets/models when they exist, and gray-box boxes when they don't. Every PR
+needs scripts/test.sh green and the milestone's acceptance checks written as tests.
+At M1 stop for Eric's human feel gate; at M3.6 write the Slice Gate results in
+DECISIONS.md. Also review any `astra/` PR when asked: check the asset contracts, the
+tests and that it stayed in its folders.
+```
+
+### Codex (GPT-6.3 Astra): paste into Codex in this repo
+```text
+Read AGENTS.md, CLAUDE.md, docs/MODEL_SPLIT.md, docs/ASSET_SPEC.md, docs/CHARACTERS.md
+and docs/ROADMAP.md. You are the content and visuals builder for a Godot 4.6
+co-op garbage-truck game. Claude Code owns netcode, vehicle physics and the landfill;
+do NOT edit game/autoload, vehicles, pickup, sites, spike or existing tests.
+
+Your tasks, in order, each on its own branch `astra/<task>` with its own draft PR:
+1. Models. Write one Blender 4.x Python script per model in tools/blender/
+   (make_rear_loader.py, make_front_loader.py, make_dozer.py, make_trash_bag.py,
+   make_cart_96gal.py, make_dumpster_3yd.py, make_crew_base.py, make_hat_kepi.py,
+   make_hat_officer.py) that writes the .glb to game/assets/models/ exactly as
+   docs/ASSET_SPEC.md says: metre scale, front faces -Y, named parts and empties,
+   `-colonly` collision boxes, <= the triangle budgets, flat colours only. If Blender is
+   installed run each script and commit the .glb; if not, commit the scripts only and
+   say so. Then run scripts/test.sh: the contract test in
+   game/tests/unit/test_asset_contracts.gd must pass for every model you generated.
+   Fix the model, never the contract.
+2. UI. Simple, readable Godot UI scenes in game/ui/: main menu, host/join lobby with
+   IP + port fields (plain text .tscn, wired to signals only; Claude Code connects the
+   network later), route score screen, and a dispatcher panel. Placeholder styling is
+   fine; use a Theme resource.
+3. Gray-box street (ROADMAP M2.4). In game/world/ build one dense street scene (>= 6
+   stops per 100 m, 20 service points, an alley, a hill, parked cars that block a
+   cart) from boxes, with service points as Marker3D nodes in group "service_points"
+   carrying container type and collection day as metadata read from
+   game/data/streets/*.json.
+4. Party-layer content data (ROADMAP M2.5): game/data/events/*.json for 8 random
+   street events (dog, blocked can, couch, etc.), game/data/voice_lines.json (dispatcher
+   and scale-house lines, 5 each), and Lou's song as a public-domain-only lyric file
+   (pre-1929 tune, with the source noted). No real person's name or voice.
+
+Rules: GDScript with static types, text scenes only, every number in data files,
+no changes to project.godot unless a task needs it (then keep the diff minimal). Cap
+any Persistent-mode run at a small spending limit, and stop at the end of each task
+with scripts/test.sh green and a PR description listing what you could and couldn't
+verify. Do exactly the task; no refactors outside your folders.
+```
