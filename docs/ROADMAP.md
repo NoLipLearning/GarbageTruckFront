@@ -9,10 +9,10 @@ Rear loader, front loader, landfill dozer. Hand-made map up to 4 km².
 1-4 player online co-op. Everything else in GDD.md is post-EA.
 
 ## M0. Foundation
-- [ ] M0.1 Create `game/` Godot 4.6 project, Forward+, Jolt, **physics tick 120 Hz**, folder layout from CLAUDE.md.
-- [ ] M0.2 GUT addon, one passing test, `scripts/test.sh` headless runner.
-- [ ] M0.3 GitHub Actions: Godot headless + GUT, `pytest tools/`, Linux export artifact.
-- [ ] M0.4 `docs/DECISIONS.md` with D-001..D-004 from TECH_ARCHITECTURE.md and the D-002 numeric trigger (fails the Slice Gate fps or net criteria twice).
+- [x] M0.1 Create `game/` Godot 4.6 project, Forward+, Jolt, **physics tick 120 Hz**, folder layout from CLAUDE.md.
+- [x] M0.2 GUT addon, one passing test, `scripts/test.sh` headless runner.
+- [x] M0.3 GitHub Actions: Godot headless + GUT, `pytest tools/`, Linux export artifact.
+- [x] M0.4 `docs/DECISIONS.md` with D-001..D-004 from TECH_ARCHITECTURE.md and the D-002 numeric trigger (fails the Slice Gate fps or net criteria twice).
 **Accept:** CI green on a PR; `scripts/test.sh` exits 0.
 
 ## M0.5 Netcode spike (throwaway, 1-2 sessions)

@@ -24,7 +24,9 @@ game/                 Godot project (project.godot lives here)
   characters/         Player controller, crew characters
   ui/
   tests/              GUT tests mirror the folders above
-tools/citygen/        OSM + elevation -> baked chunk data
+tools/citygen/        OSM + elevation -> baked chunk data (post-EA)
+tools/blender/        Blender scripts that build placeholder .glb models
+game/assets/models/   Imported .glb files, layout in docs/ASSET_SPEC.md
 docs/
 ```
 
@@ -34,11 +36,14 @@ docs/
 2. Every networked object declares its authority model in a comment at the top of
    the script: `# NET: server-auth` / `# NET: owner-auth (driver)` / `# NET: local-only`.
 3. A task is done only when its acceptance checks in ROADMAP.md pass and the GUT
-   suite passes headless: `godot --headless -s addons/gut/gut_cmdln.gd -gexit`.
+   suite passes headless: `scripts/test.sh` (set `GODOT=/path/to/godot` if it isn't on PATH).
 4. Keep scenes text (`.tscn`/`.tres`) so diffs are reviewable. No binary scenes.
 5. Placeholder art is fine. Never block gameplay work on art.
 6. Characters based on real creators: use only the original designs in
    `docs/CHARACTERS.md`. Do not use a real person's name, voice or likeness without
    written permission recorded in docs/DECISIONS.md.
 7. Music: public-domain tunes only (pre-1929) or original compositions.
-8. Map data from OpenStreetMap must keep the ODbL attribution in credits.
+8. 3D models follow docs/ASSET_SPEC.md; their part names are a contract in
+   game/data/asset_contracts.json. Never rename a contracted part in code to work
+   around a bad model; fix the model.
+9. Map data from OpenStreetMap must keep the ODbL attribution in credits.
