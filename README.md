@@ -5,7 +5,9 @@ A co-op 3D garbage-collection simulator set in a large, realistic city. Think of
 running a sanitation crew: rear loaders, automated side loaders, front-load dumpster
 trucks, roll-offs, transfer stations and a landfill you have to manage.
 
-This repo starts as a **plan for Claude Code to execute**. Nothing is built yet.
+The first playable piece is one alley: drive a front loader, spear three dumpsters and
+throw them over the cab. Open `game/` in Godot 4.6.3 and press Play.
+Everything else is still a plan for Claude Code to execute.
 
 | Doc | What it covers |
 |---|---|
@@ -18,4 +20,4 @@ This repo starts as a **plan for Claude Code to execute**. Nothing is built yet.
 | [CLAUDE.md](CLAUDE.md) | Rules for Claude Code sessions working in this repo |
 
 ## Status
-Planning (roadmap v2, revised after the panel debate). Next step: Milestone 0 in [docs/ROADMAP.md](docs/ROADMAP.md).
+M0 done, plus a solo lift test (D-007). Next step: Milestone 0.5 in [docs/ROADMAP.md](docs/ROADMAP.md).

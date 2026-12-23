@@ -5,4 +5,5 @@ GODOT="${GODOT:-godot}"
 cd "$(dirname "$0")/../game"
 # First run imports assets and registers GUT's class names.
 "$GODOT" --headless --import >/dev/null 2>&1 || true
-"$GODOT" --headless -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json -gexit
+# --fixed-fps runs game time as fast as the machine allows, so bot play-throughs take seconds.
+"$GODOT" --headless --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json -gexit

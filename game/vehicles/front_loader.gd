@@ -1,0 +1,349 @@
+# NET: owner-auth (driver); what lands in the hopper is server-auth
+class_name FrontLoader
+extends VehicleCore
+## The front loader: drive the forks into a dumpster's pockets, throw it over the cab,
+## shake it, slam it back down.
+
+signal speared(dumpster: Dumpster)
+signal arm_hit_top(strength: float)
+signal arm_hit_bottom(strength: float, dumpster: Dumpster)
+signal set_down(dumpster: Dumpster)
+signal piece_thrown(piece: TrashPiece)
+signal piece_caught(piece: TrashPiece)
+signal packed
+
+## Fork/pocket line-up, refreshed every physics tick for the HUD and camera.
+class Aim:
+	extends RefCounted
+	var dumpster: Dumpster
+	var lateral := 0.0
+	var yaw := 0.0
+	## Metres still to drive before the dumpster is fully on the forks.
+	var gap := 99.0
+	var straight := false
+	var ready := false
+
+const TILT_POUR := 1.45
+
+var input_lever := 0.0
+
+var arm: LiftArm
+var aim := Aim.new()
+var held: Dumpster
+var loose: Array[TrashPiece] = []
+## Tuning shared with the stop data (fling, shake_jolt).
+var pour: Dictionary = {}
+var packing := false
+
+var _arm_node: Node3D
+var _fork_node: Node3D
+var _steer_node: Node3D
+var _steer_rest: Basis
+var _rams: Array[Array] = []
+var _blade: MeshInstance3D
+var _fork_shapes: Array[CollisionShape3D] = []
+var _held_shape: CollisionShape3D
+var _settle_from := Transform3D.IDENTITY
+var _settle := 1.0
+var _seat_before := Transform3D.IDENTITY
+var _load_velocity_before := Vector3.ZERO
+var _shake_wait := 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	_rng.seed = 27
+	var data := GameData.read("res://data/front_loader.json")
+	setup_vehicle(data)
+	arm = LiftArm.new(data["arm"])
+	collision_layer = 2
+	collision_mask = 1 | 4 | 8
+	_build_visual()
+	_build_shapes()
+
+
+func _build_visual() -> void:
+	var visual := ArtKit.model("truck")
+	add_child(visual)
+	_arm_node = visual.find_child("Arm", true, false)
+	_fork_node = visual.find_child("Fork", true, false)
+	_steer_node = visual.find_child("Steer", true, false)
+	_steer_rest = _steer_node.basis
+	for i in wheels.size():
+		wheels[i].node = visual.find_child(config["wheels"][i]["node"], true, false)
+		wheels[i].node_rest = wheels[i].node.position
+	for side: String in ["L", "R"]:
+		_rams.append([visual.find_child("LiftBase" + side, true, false), visual.find_child("LiftRod" + side, true, false)])
+	_blade = ArtKit.box(self, Vector3(1.8, 1.5, 0.12), Vector3(0, 2.65, -1.76), ArtKit.paint(Color(0.55, 0.42, 0.12), 0.5, 0.3, 0.9))
+	_add_driver()
+
+
+## Lou, the driver: a simple placeholder figure in the original blue kepi (docs/CHARACTERS.md).
+func _add_driver() -> void:
+	var lou := Node3D.new()
+	lou.position = Vector3(-0.55, 1.75, -3.42)
+	add_child(lou)
+	var vest := ArtKit.flat(Color(0.95, 0.42, 0.05), 0.8)
+	var skin := ArtKit.flat(Color(0.72, 0.48, 0.36), 0.7)
+	ArtKit.box(lou, Vector3(0.44, 0.58, 0.26), Vector3(0, 0.3, 0), vest)
+	ArtKit.box(lou, Vector3(0.45, 0.06, 0.27), Vector3(0, 0.32, 0), ArtKit.flat(Color(0.9, 0.95, 0.6), 0.3, 0.0, 0.3))
+	for side: float in [-1.0, 1.0]:
+		var sleeve := ArtKit.box(lou, Vector3(0.11, 0.11, 0.5), Vector3(side * 0.25, 0.32, -0.28), ArtKit.flat(Color(0.1, 0.2, 0.4), 0.9))
+		sleeve.rotation = Vector3(0.12, side * 0.12, 0)
+	var head := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.125
+	ball.height = 0.29
+	head.mesh = ball
+	head.material_override = skin
+	head.position = Vector3(0, 0.76, -0.02)
+	lou.add_child(head)
+	ArtKit.box(lou, Vector3(0.19, 0.12, 0.1), Vector3(0, 0.68, -0.08), ArtKit.flat(Color(0.32, 0.12, 0.05), 0.95))
+	var hat := ArtKit.model("kepi_blue")
+	hat.position = Vector3(0, 0.82, -0.02)
+	hat.rotation.y = PI
+	hat.scale = Vector3.ONE * 1.1
+	lou.add_child(hat)
+
+
+func _add_box(size: Vector3, at: Vector3) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	add_child(shape)
+	return shape
+
+
+func _build_shapes() -> void:
+	_add_box(Vector3(2.4, 0.7, 9.6), Vector3(0, 0.95, 0.1))
+	_add_box(Vector3(2.4, 2.1, 2.7), Vector3(0, 2.15, -3.65))
+	_add_box(Vector3(2.4, 2.5, 5.3), Vector3(0, 2.5, 2.45))
+	# Hopper: open-topped box the trash really falls into.
+	_add_box(Vector3(2.4, 0.6, 1.9), Vector3(0, 1.6, -1.0))
+	_add_box(Vector3(0.27, 2.0, 1.9), Vector3(-1.07, 2.75, -1.0))
+	_add_box(Vector3(0.27, 2.0, 1.9), Vector3(1.07, 2.75, -1.0))
+	_add_box(Vector3(2.4, 2.1, 0.22), Vector3(0, 2.9, -1.95))
+	# Low lip behind the opening knocks near misses back in.
+	_add_box(Vector3(2.4, 0.5, 0.2), Vector3(0, 3.9, 0.0))
+	# Fork carriage: the dumpster bumps up against this when fully speared.
+	_add_box(Vector3(1.5, 0.35, 0.5), Vector3(0, 0.85, -5.3))
+	for side: float in [-1.0, 1.0]:
+		_fork_shapes.append(_add_box(Vector3(0.1, 0.12, 1.5), Vector3(side * 0.925, 0.78, -6.2)))
+	_held_shape = _add_box(Vector3(1.95, 1.1, 1.36), Vector3.ZERO)
+	_held_shape.disabled = true
+
+
+func _physics_process(delta: float) -> void:
+	hydraulic_demand = absf(input_lever)
+	drive(delta)
+	_update_aim()
+	_step_arm(delta)
+	_step_held(delta)
+	_step_loose(delta)
+	_pose()
+
+
+func _update_aim() -> void:
+	aim = Aim.new()
+	var latch: Dictionary = config["latch"]
+	var seat := GameData.vec3(config["arm"]["seat"])
+	var best := 14.0
+	for node in get_tree().get_nodes_in_group("dumpsters"):
+		var dumpster := node as Dumpster
+		if dumpster == held:
+			continue
+		var local := global_transform.affine_inverse() * dumpster.global_transform
+		var gap := seat.z - local.origin.z
+		if gap < -2.0 or gap > best or absf(local.origin.x) > 5.0:
+			continue
+		best = gap
+		aim.dumpster = dumpster
+		aim.gap = gap
+		aim.lateral = local.origin.x
+		aim.yaw = wrapf(local.basis.get_euler().y, -PI, PI)
+		aim.straight = absf(aim.lateral) < float(latch["lateral"]) and absf(aim.yaw) < float(latch["yaw"]) \
+			and local.basis.y.y > 0.95 and absf(local.origin.y) < 0.3
+		aim.ready = aim.straight and gap < float(latch["depth_short"]) and gap > -float(latch["depth_over"])
+	# Lined-up forks slip into the pockets. Badly aimed forks are solid and shove the dumpster.
+	var inside := aim.dumpster != null and aim.gap < 1.7 and absf(aim.lateral) < 1.9
+	var slip := held != null or arm.angle > 0.12 or (aim.dumpster != null and (aim.straight or (inside and _fork_shapes[0].disabled)))
+	for shape in _fork_shapes:
+		shape.disabled = slip
+
+
+func load_on_forks() -> float:
+	return held.mass if held else 0.0
+
+
+func _step_arm(delta: float) -> void:
+	if input_lever > 0.0 and held == null and arm.angle < 0.05 and aim.ready:
+		_spear(aim.dumpster)
+	var hit := arm.step(delta, input_lever, engine_load, load_on_forks())
+	match hit:
+		LiftArm.Hit.TOP:
+			arm_hit_top.emit(arm.impact)
+		LiftArm.Hit.BOTTOM:
+			arm_hit_bottom.emit(arm.impact, held)
+	if held and arm.angle <= 0.0 and input_lever <= 0.0:
+		if hit == LiftArm.Hit.BOTTOM:
+			held.swing_lids(delta, arm.impact * 3.0)
+		_let_go()
+	_push_back_on_truck(delta)
+
+
+## The load's weight and every start, stop and slam are felt by the truck's springs.
+func _push_back_on_truck(delta: float) -> void:
+	var arm_config: Dictionary = config["arm"]
+	var seat := LiftArm.seat_transform(arm_config, arm.angle) if held else LiftArm.fork_transform(arm_config, arm.angle)
+	var lever := seat.origin - GameData.vec3(arm_config["pivot"])
+	var velocity := Vector3.RIGHT.cross(lever) * arm.speed
+	var kg := load_on_forks() * smoothstep(0.0, 0.06, arm.angle)
+	var push := Vector3.DOWN * kg * 9.8
+	var change := (velocity - _load_velocity_before) / delta
+	_load_velocity_before = velocity
+	push += global_basis * (-change * (kg + float(arm_config["own_mass_kg"])) * float(arm_config["kick"]))
+	apply_force(push, global_transform * seat.origin - global_position)
+
+
+func _spear(dumpster: Dumpster) -> void:
+	held = dumpster
+	held.held = true
+	held.freeze = true
+	held.collision_layer = 0
+	held.collision_mask = 0
+	held.reparent(self, true)
+	_settle_from = LiftArm.seat_transform(config["arm"], 0.0).affine_inverse() * held.transform
+	_settle = 0.0
+	_seat_before = held.transform
+	speared.emit(held)
+
+
+func _let_go() -> void:
+	var dumpster := held
+	held = null
+	_held_shape.disabled = true
+	dumpster.reparent(get_parent(), true)
+	dumpster.held = false
+	dumpster.collision_layer = 4
+	dumpster.collision_mask = 1 | 2 | 4 | 8
+	dumpster.freeze = false
+	dumpster.linear_velocity = point_velocity(dumpster.global_position)
+	dumpster.angular_velocity = Vector3.ZERO
+	set_down.emit(dumpster)
+
+
+func _step_held(delta: float) -> void:
+	for node in get_tree().get_nodes_in_group("dumpsters"):
+		(node as Dumpster).swing_lids(delta)
+	if held == null:
+		return
+	_settle = minf(1.0, _settle + delta / float(config["latch"]["settle_time"]))
+	var seat := LiftArm.seat_transform(config["arm"], arm.angle)
+	held.transform = seat * _settle_from.interpolate_with(Transform3D.IDENTITY, smoothstep(0.0, 1.0, _settle))
+	# Low dumpsters bump into walls; once above the cab nothing is up there to hit.
+	_held_shape.disabled = arm.angle < 0.05 or arm.angle > 1.0
+	_held_shape.transform = seat * Transform3D(Basis.IDENTITY, Vector3(0, 0.95, 0.02))
+	_pour(delta)
+	_seat_before = held.transform
+
+
+func _pour(delta: float) -> void:
+	var tilt := LiftArm.tilt(config["arm"], arm.angle)
+	_shake_wait -= delta
+	if tilt < TILT_POUR:
+		return
+	var shaken := absf(arm.jolt) > float(pour["shake_jolt"]) and _shake_wait <= 0.0
+	var freed := 0
+	for piece: TrashPiece in held.pieces.duplicate():
+		if tilt < piece.release_tilt:
+			continue
+		piece.pour_delay -= delta
+		if piece.pour_delay > 0.0:
+			continue
+		if piece.stuck:
+			if not shaken or freed >= 3:
+				continue
+			freed += 1
+		_throw(piece, delta)
+	if shaken:
+		_shake_wait = 0.16
+
+
+func _throw(piece: TrashPiece, delta: float) -> void:
+	var before := _seat_before * piece.position
+	var now := held.transform * piece.position
+	var swing := ((now - before) / delta).limit_length(9.0) * float(pour["fling"])
+	var mouth := held.global_basis.y * _rng.randf_range(0.2, 0.6)
+	var velocity := point_velocity(piece.global_position) + global_basis * swing + mouth
+	var spin := Vector3(_rng.randf_range(-3, 3), _rng.randf_range(-2, 2), _rng.randf_range(-3, 3))
+	held.remove_piece(piece)
+	piece.throw_into(get_parent(), velocity, spin)
+	loose.append(piece)
+	piece_thrown.emit(piece)
+
+
+func _step_loose(delta: float) -> void:
+	var hopper: Dictionary = config["hopper"]
+	var low := GameData.vec3(hopper["min"])
+	var box := AABB(low, GameData.vec3(hopper["max"]) - low)
+	var inverse := global_transform.affine_inverse()
+	for piece in loose:
+		if piece.state == TrashPiece.State.FLYING:
+			piece.air_time += delta
+			if box.has_point(inverse * piece.global_position):
+				piece.hopper_time += delta
+				if piece.hopper_time > float(hopper["catch_time"]):
+					piece.state = TrashPiece.State.IN_HOPPER
+					piece_caught.emit(piece)
+			elif piece.global_position.y < 0.7:
+				piece.ground_time += delta
+				if piece.ground_time > 0.6:
+					piece.state = TrashPiece.State.LITTER
+			elif piece.air_time > float(hopper["roof_time"]):
+				piece.state = TrashPiece.State.LITTER  # stranded on the truck's roof
+	var waiting := loose.any(func(p: TrashPiece) -> bool: return p.state == TrashPiece.State.IN_HOPPER)
+	if waiting and not packing and arm.angle < 0.9:
+		_pack()
+
+
+## The packer blade sweeps the hopper back into the body and the load becomes truck weight.
+func _pack() -> void:
+	packing = true
+	var time: float = config["hopper"]["pack_time"]
+	var sweep := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	sweep.tween_property(_blade, "position:z", -0.35, time).set_trans(Tween.TRANS_SINE)
+	for piece: TrashPiece in loose.duplicate():
+		if piece.state != TrashPiece.State.IN_HOPPER:
+			continue
+		piece.state = TrashPiece.State.PACKED
+		loose.erase(piece)
+		mass += piece.mass
+		piece.freeze = true
+		piece.collision_layer = 0
+		piece.reparent(self, true)
+		var wait := clampf((piece.position.z + 1.76) / 1.41, 0.0, 1.0) * time * 0.75
+		var squash := piece.create_tween()
+		squash.tween_interval(wait)
+		squash.tween_property(piece, "position:z", 0.1, maxf(0.15, time - wait))
+		squash.parallel().tween_property(piece, "position:y", 2.2, maxf(0.15, time - wait))
+		squash.tween_callback(piece.queue_free)
+	sweep.tween_callback(func() -> void: packed.emit())
+	sweep.tween_property(_blade, "position:z", -1.76, time * 0.7).set_trans(Tween.TRANS_SINE)
+	sweep.tween_callback(func() -> void: packing = false)
+
+
+func _pose() -> void:
+	pose_wheels()
+	var arm_config: Dictionary = config["arm"]
+	_arm_node.rotation.x = arm.angle
+	_fork_node.rotation.x = LiftArm.tilt(arm_config, arm.angle) - arm.angle
+	_steer_node.basis = _steer_rest * Basis(Vector3.UP, steer_angle * 4.0)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var base := Vector3(1.2 * side, 1.32, -0.62)
+		var tip := Vector3(1.2 * side, 1.95, -2.12) + Basis(Vector3.RIGHT, arm.angle) * Vector3(0, 0.30, -0.35)
+		var along := Basis(Quaternion(Vector3.UP, (tip - base).normalized()))
+		(_rams[i][0] as Node3D).transform = Transform3D(along, base)
+		(_rams[i][1] as Node3D).transform = Transform3D(along, tip)
