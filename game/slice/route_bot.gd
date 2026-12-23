@@ -37,7 +37,9 @@ func _physics_process(delta: float) -> void:
 			var ahead := game.target.home * Vector3(0, 0, maxf(-3.0, _gap() - 3.0))
 			_steer_to(ahead)
 			_hold_speed(clampf(_gap() * 0.7, 0.5, 5.0))
-			if _gap() < 0.12:
+			if truck.held:
+				_next(Step.LIFT)
+			elif _gap() < 0.12:
 				truck.input_throttle = 0.0
 				truck.input_brake = true
 				if absf(truck.forward_speed) < 0.1:

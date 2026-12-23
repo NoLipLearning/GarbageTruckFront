@@ -87,6 +87,16 @@ def main(out: Path) -> None:
         local = np.maximum(t - start, 0)
         tune += np.where(t > start, sum(np.sin(2 * np.pi * freq * k * local) / k**1.4 for k in range(1, 7)) * np.exp(-local * (2.4 if start > 0.4 else 7)) * np.minimum(1, local * 60), 0)
     save(out, "fanfare", tune, 0.7)
+    t = seconds(0.7)  # fork pins: ratchet click, then a fat double clunk
+    lock = sum(np.where(t > s, ring(np.maximum(t - s, 0), [(f, a, 34), (f * 2.3, a * 0.6, 48)]) + a * noise(len(t), 700, 6000) * np.exp(-np.maximum(t - s, 0) * 130), 0)
+               for s, f, a in [(0.0, 900, 0.35), (0.035, 1050, 0.4)])
+    for s, a in [(0.075, 1.6), (0.15, 0.7)]:
+        u = np.maximum(t - s, 0)
+        lock += np.where(t > s, a * (1.5 * np.sin(2 * np.pi * (62 * u + 2.2 * (1 - np.exp(-u * 40)))) * np.exp(-u * 13)
+                         + ring(u, [(158, 0.8, 15), (322, 0.6, 18), (705, 0.35, 24)]) + noise(len(t), 150, 3500) * np.exp(-u * 60)), 0)
+    save(out, "lock", lock, 0.95)
+    t = seconds(1.0)  # steel sliding on steel, loops
+    save(out, "scrape", noise(len(t), 500, 2600) * (0.7 + 0.3 * np.sin(2 * np.pi * 17 * t)) + 0.4 * noise(len(t), 2500, 6000), 0.5, False)
 
 
 if __name__ == "__main__":

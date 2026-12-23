@@ -8,8 +8,10 @@ const ACTIONS := {
 	&"gas": [KEY_W], &"reverse": [KEY_S], &"steer_left": [KEY_A], &"steer_right": [KEY_D],
 	&"arm_up": [KEY_UP, KEY_E], &"arm_down": [KEY_DOWN, KEY_Q], &"brake": [KEY_SPACE],
 	&"camera": [KEY_C], &"restart": [KEY_R], &"horn": [KEY_H],
-	&"dump": [KEY_F], &"unstick": [KEY_T],
+	&"dump": [KEY_F], &"unstick": [KEY_T], &"look": [KEY_L], &"crew": [KEY_K],
 }
+const LOOK_NAMES: Array[String] = ["", "big smooth blocks", "little cubes", "studded bricks"]
+const CREW_NAMES: Array[String] = ["noodle-arm goofballs", "junk for heads", "city critters"]
 const HEAVY_SOUND := ["tire", "barrel", "crate"]
 
 var data: Dictionary
@@ -65,10 +67,14 @@ func _ready() -> void:
 	add_child(_camera)
 	add_child(_hud)
 	add_child(_sound)
+	_street_crew()
 	_hud.map.fit(roads)
 	_hud.touch_input.connect(_on_touch)
+	_hud.style_picked.connect(_button)
 	restart()
 	_camera.current = true
+	if BlockKit.blocky():
+		_hud.set_style("Look %d of 3: %s" % [BlockKit.look, LOOK_NAMES[BlockKit.look]], "Crew %d of 3: %s" % [CrewKit.style + 1, CREW_NAMES[CrewKit.style]])
 	if "--bot" in OS.get_cmdline_user_args():
 		add_bot()
 
@@ -82,6 +88,37 @@ func add_bot(with_traffic := true) -> RouteBot:
 	driven_by_bot = true
 	add_child(bot)
 	return bot
+
+
+## Trying out styles: the next look or crew, starting the shift over in it.
+func _restyle(world: bool) -> void:
+	_hud.pop("Changing...", SliceHud.AMBER, 60)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if world:
+		BlockKit.look = (BlockKit.look % 3 + 1) as BlockKit.Look
+	else:
+		CrewKit.style = ((CrewKit.style + 1) % 3) as CrewKit.Style
+	get_tree().reload_current_scene()
+
+
+## The crew sees you off from the sidewalk by the start.
+func _street_crew() -> void:
+	if not BlockKit.blocky():
+		return
+	var start := GameData.vec3(roads.config["start"]["at"])
+	for i in 4:
+		var member := CrewKit.figure(i as CrewKit.Who)
+		member.position = Vector3(start.x + 5.0 + i * 2.3, 0.16, -float(roads.config["road_half"]) - 0.9)
+		member.rotation.y = PI / 2 + 0.55
+		add_child(member)
+		var hop := create_tween().set_loops()
+		hop.tween_interval(0.2 + i * 0.13)
+		hop.tween_property(member, "position:y", 0.5, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		hop.parallel().tween_property(member, "rotation:z", 0.12 if i % 2 else -0.12, 0.16)
+		hop.tween_property(member, "position:y", 0.16, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		hop.parallel().tween_property(member, "rotation:z", 0.0, 0.16)
+		hop.tween_interval(0.45)
 
 
 func _bind_keys() -> void:
@@ -153,7 +190,9 @@ func restart() -> void:
 	truck.position = GameData.vec3(roads.config["start"]["at"]) + Vector3(0, 0.02, 0)
 	truck.rotation.y = deg_to_rad(roads.config["start"]["yaw"])
 	_stage.add_child(truck)
+	truck.locked.connect(_on_locked)
 	truck.speared.connect(_on_speared)
+	truck.unlocked.connect(func() -> void: _sound.play("lock", -9.0, 1.35))
 	truck.arm_hit_top.connect(_on_top)
 	truck.arm_hit_bottom.connect(_on_bottom)
 	truck.set_down.connect(_on_set_down)
@@ -197,7 +236,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		_camera.turn((event as InputEventScreenDrag).relative)
 	elif event.is_pressed() and not event.is_echo():
-		for action: StringName in [&"camera", &"restart", &"horn", &"unstick"]:
+		for action: StringName in [&"camera", &"restart", &"horn", &"unstick", &"look", &"crew"]:
 			if event.is_action_pressed(action):
 				_button(action)
 
@@ -217,6 +256,10 @@ func _button(action: StringName) -> void:
 			unstick()
 		&"horn":
 			_sound.play("horn", -5.0)
+		&"look":
+			_restyle(true)
+		&"crew":
+			_restyle(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -388,7 +431,7 @@ func _guide() -> void:
 		elif _stuck_time > 1.2:
 			_hud.set_tip("Something's stuck. Shake it!  (tap DOWN and UP)", SliceHud.AMBER)
 		else:
-			_hud.set_tip("Hold UP to throw it over the cab")
+			_hud.set_tip("Locked on! Hold UP to throw it over the cab" if truck.arm.angle < 0.1 else "Hold UP to throw it over the cab", SliceHud.GREEN if truck.arm.angle < 0.1 else Color.WHITE)
 	elif target == null and in_tip_zone() and truck.cargo > 0.0:
 		if _was_dumping:
 			_hud.set_tip("Dumping! Roll forward slowly", SliceHud.GREEN)
@@ -419,6 +462,37 @@ func _on_speared(dumpster: Dumpster) -> void:
 	_sound.play("clunk", -3.0)
 	_camera.kick(0.22)
 	_puff(dumpster.global_position + Vector3(0, 0.2, 0), 10, 0.8)
+
+
+func _on_locked(dumpster: Dumpster, strength: float) -> void:
+	_sound.play("lock", -1.0 + strength * 2.0)
+	_camera.kick(0.3 + strength * 0.35)
+	_hud.pop("CLUNK!", SliceHud.AMBER, 60)
+	for side: float in [-1.0, 1.0]:
+		_sparks(dumpster.global_transform * Vector3(side * 1.05, 0.8, -0.3), side * truck.global_basis.x)
+	for pad in Input.get_connected_joypads():
+		Input.start_joy_vibration(pad, 0.4, 0.5 + strength * 0.5, 0.18)
+
+
+func _sparks(at: Vector3, way: Vector3) -> void:
+	var burst := CPUParticles3D.new()
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.amount = 14
+	burst.lifetime = 0.45
+	burst.direction = way + Vector3(0, 0.7, 0)
+	burst.spread = 50.0
+	burst.initial_velocity_min = 2.0
+	burst.initial_velocity_max = 5.5
+	burst.scale_amount_min = 0.5
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE * 0.07
+	cube.material = ArtKit.flat(Color(1.0, 0.7, 0.15), 0.4, 0.0, 2.0)
+	burst.mesh = cube
+	burst.position = at
+	add_child(burst)
+	burst.emitting = true
+	burst.finished.connect(burst.queue_free)
 
 
 func _on_top(strength: float) -> void:

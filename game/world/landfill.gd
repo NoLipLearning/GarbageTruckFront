@@ -50,6 +50,8 @@ func _height(x: float, z: float) -> float:
 	var height := rise * tall + bumps
 	if local.y > 0.0:
 		height *= smoothstep(9.0, 24.0, absf(x - _road_x))
+	if BlockKit.blocky():
+		return snappedf(maxf(0.0, height), 1.0) - 0.02
 	return maxf(0.0, height) - 0.02
 
 
@@ -59,6 +61,14 @@ func _ground() -> void:
 	var low := Vector2(_bench.x - 120, _bench.y - 90)
 	var columns := int(240.0 / STEP)
 	var rows := int((CITY_EDGE_Z - low.y) / STEP)
+	if BlockKit.blocky():
+		for j in rows:
+			for i in columns:
+				var x := low.x + (i + 0.5) * STEP
+				var z := low.y + (j + 0.5) * STEP
+				var top := _height(x, z)
+				_batch.add(_unit_box, Transform3D(Basis.from_scale(Vector3(STEP, 8.0, STEP)), Vector3(x, top - 4.0, z)), Color(0.80, 0.60, 0.40).darkened(0.05 * ((i + j) % 2) + 0.03 * fposmod(top, 3.0)), BlockKit.material(Color.WHITE, true), false)
+		return
 	for j in rows + 1:
 		for i in columns + 1:
 			var x := low.x + i * STEP

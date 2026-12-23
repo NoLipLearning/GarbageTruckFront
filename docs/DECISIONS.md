@@ -51,3 +51,13 @@ is a stand-in for M4's Old Town and does not tick any M4 box. The landfill is sc
 with a dump zone, not the terrain system in the design docs.
 Same limits as D-007: one player, placeholder art, `slice/` assumes a single truck.
 **Next:** M0.5 netcode, so friends can join this shift.
+
+## D-009 Blocky look and a wacky crew (2026-12-23)
+Eric asked to "make the game more blocky", make the interlocking feel better and add
+wacky character design, with options to choose from. Blocky replaces the realistic look
+of D-007 and D-008. All blocky art is built in code (`world/block_kit.gd`,
+`world/crew_kit.gd`), so three looks and three crews can be flipped with L and K.
+**Open:** Eric picks one look and one crew. Then the others, the switch and the old
+photo textures go.
+The forks now guide themselves in and lock with pins (`latch` in `data/front_loader.json`).
+Crew styles are original; the goofballs use made-up creature colours, never real skin tones.

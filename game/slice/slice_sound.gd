@@ -3,6 +3,8 @@ class_name SliceSound
 extends Node3D
 ## Every sound in the game. All samples are original, made by tools/assets/make_sounds.py.
 
+const LOOPS: Array[String] = ["engine", "hydraulic", "beeper", "city", "scrape"]
+
 var truck: FrontLoader
 var _loops: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
@@ -11,7 +13,7 @@ var _streams: Dictionary = {}
 
 
 func _ready() -> void:
-	for sound: String in ["engine", "hydraulic", "beeper", "city"]:
+	for sound: String in LOOPS:
 		var player := AudioStreamPlayer.new()
 		player.stream = _stream(sound)
 		player.volume_db = -80.0
@@ -27,7 +29,7 @@ func _ready() -> void:
 func _stream(sound: String) -> AudioStreamWAV:
 	if not _streams.has(sound):
 		var wav: AudioStreamWAV = load("res://assets/slice/audio/%s.wav" % sound)
-		if sound in ["engine", "hydraulic", "beeper", "city"]:
+		if sound in LOOPS:
 			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			wav.loop_begin = 0
 			wav.loop_end = int(wav.get_length() * wav.mix_rate)
@@ -53,6 +55,7 @@ func _process(delta: float) -> void:
 	var strain := truck.load_on_forks() / 900.0
 	_set_loop("hydraulic", linear_to_db(clampf(moving * 0.55, 0.0001, 1.0)) - 2.0, 0.75 + moving * 0.5 - strain * 0.18, smooth)
 	_set_loop("beeper", -15.0 if truck.input_throttle < 0.0 and truck.forward_speed < -0.2 else -80.0, 1.0, 1.0)
+	_set_loop("scrape", linear_to_db(maxf(0.0001, truck.scrape)) - 5.0, 0.75 + truck.scrape * 0.5, smooth)
 	_set_loop("city", -24.0, 1.0, 1.0)
 
 

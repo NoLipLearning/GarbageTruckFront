@@ -90,6 +90,35 @@ func test_a_full_truck_is_sent_to_the_landfill() -> void:
 	assert_lt(game.route[-1].y, -350.0, "the arrows should end on the tipping bench")
 
 
+func _creep_in(game: RouteGame, sideways: float) -> void:
+	game.driven_by_bot = true
+	var home := game.dumpsters[0].home
+	game.truck.global_transform = Transform3D(home.basis, home * Vector3(sideways, 0.02, 9.0))
+	for i in 120 * 6:
+		game.truck.input_throttle = 0.35 if game.truck.forward_speed < 1.5 else 0.0
+		await get_tree().physics_frame
+		if game.truck.held:
+			break
+	game.truck.input_throttle = 0.0
+
+
+func test_forks_lock_by_themselves_even_a_bit_off() -> void:
+	var game := _game()
+	await _creep_in(game, 0.5)
+	assert_eq(game.truck.held, game.dumpsters[0], "the pins should snap shut without touching the arms")
+	assert_lt(game.dumpsters[0].distance_from_home(), 0.2, "guiding the forks must not shove the dumpster")
+
+
+func test_backing_away_lets_go() -> void:
+	var game := _game()
+	await _creep_in(game, 0.0)
+	assert_not_null(game.truck.held)
+	game.truck.input_throttle = -1.0
+	await wait_physics_frames(120 * 3)
+	assert_null(game.truck.held)
+	assert_lt(game.dumpsters[0].distance_from_home(), 0.4, "the dumpster stays behind")
+
+
 func test_crooked_forks_cannot_lift() -> void:
 	var game := _game()
 	game.driven_by_bot = true

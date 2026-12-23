@@ -5,6 +5,7 @@ extends CanvasLayer
 ## text, the end card, and touch buttons on phones.
 
 signal touch_input(action: StringName, pressed: bool)
+signal style_picked(action: StringName)
 
 const GREEN := Color(0.36, 0.86, 0.42)
 const AMBER := Color(1.0, 0.76, 0.16)
@@ -213,6 +214,33 @@ func _build_card() -> void:
 	_card.add_child(_card_text)
 	_card.visible = false
 	root.add_child(_card)
+
+
+## Two buttons for trying out styles. Click, tap, or press L and K.
+func set_style(look: String, crew: String) -> void:
+	var touch := DisplayServer.is_touchscreen_available()
+	var row := 0
+	for entry: Array in [[&"look", "L", look], [&"crew", "K", crew]]:
+		var button := Button.new()
+		button.text = entry[2] if touch else "%s   %s" % [entry[1], entry[2]]
+		button.focus_mode = Control.FOCUS_NONE
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_override("font", font)
+		button.add_theme_font_size_override("font_size", 20)
+		for state: String in ["normal", "hover", "pressed"]:
+			var box := StyleBoxFlat.new()
+			box.bg_color = Color(0.04, 0.14, 0.09, 0.85 if state == "normal" else 1.0)
+			box.border_color = AMBER
+			box.set_border_width_all(2)
+			box.set_corner_radius_all(10)
+			box.content_margin_left = 12
+			button.add_theme_stylebox_override(state, box)
+		button.position = Vector2(20, 186 + row * 50)
+		button.size = Vector2(350, 42)
+		var action: StringName = entry[0]
+		button.pressed.connect(func() -> void: style_picked.emit(action))
+		root.add_child(button)
+		row += 1
 
 
 func _build_touch() -> void:

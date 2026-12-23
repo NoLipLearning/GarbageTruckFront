@@ -12,6 +12,7 @@ Follow the yellow arrows to each dumpster, empty all twelve, then dump the load 
 | Unstick | T | Back | UNSTICK |
 | Horn | H | press left stick | |
 | Start over | R twice | Start twice | AGAIN twice |
+| Next look, next crew (trying out styles) | L, K | | tap the labels |
 | Look around | drag the mouse | | drag |
 
 Watch the bot work a shift: `godot --path game -- --bot`.

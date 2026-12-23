@@ -1,6 +1,7 @@
 # Where these files came from
 
 - `audio/`: original, made by `tools/assets/make_sounds.py`.
+- Blocky looks and crew figures: original, built in code (`world/block_kit.gd`, `world/crew_kit.gd`).
 - `models/dozer, compactor`: original, made for the pitch video.
 - `models/truck, dumpster, sedan, suv, pickup, kepi_blue` and other plain shapes: original, made for the pitch video.
 - Scanned props, building parts and their textures, and `sky/day.exr` (a "puresky" HDRI): file names match Poly Haven assets.

@@ -5,6 +5,9 @@ extends VehicleCore
 ## shake it, slam it back down.
 
 signal speared(dumpster: Dumpster)
+## Forks fully home and the pins snapped shut. Strength 0..1 from how fast it went in.
+signal locked(dumpster: Dumpster, strength: float)
+signal unlocked
 signal arm_hit_top(strength: float)
 signal arm_hit_bottom(strength: float, dumpster: Dumpster)
 signal set_down(dumpster: Dumpster)
@@ -27,6 +30,8 @@ class Aim:
 	var ready := false
 
 const TILT_POUR := 1.45
+const PIN_OPEN := 1.5
+const PIN_SHUT := 1.12
 
 var input_lever := 0.0
 
@@ -62,6 +67,13 @@ var _shake_wait := 0.0
 var _rng := RandomNumberGenerator.new()
 var _door_node := Node3D.new()
 var _eject_debt := 0.0
+var _pins: Array[Node3D] = []
+var _lifted := false
+var _backing := 0.0
+## Just let go of this one: it does not lock again until the forks have come out.
+var _released: Dumpster
+## 0..1 while steel slides on steel, for the scraping sound.
+var scrape := 0.0
 
 
 func _init() -> void:
@@ -89,6 +101,7 @@ func _build_visual() -> void:
 		_rams.append([visual.find_child("LiftBase" + side, true, false), visual.find_child("LiftRod" + side, true, false)])
 	_blade = ArtKit.box(self, Vector3(1.8, 1.5, 0.12), Vector3(0, 2.65, -1.76), ArtKit.paint(Color(0.55, 0.42, 0.12), 0.5, 0.3, 0.9))
 	_build_door()
+	_build_pins()
 	_add_driver()
 
 
@@ -113,11 +126,33 @@ func _build_door() -> void:
 		_door_node.add_child(label)
 
 
+## Locking pins: chunky blocks that slam in from both sides when the forks are home.
+func _build_pins() -> void:
+	for side: float in [-1.0, 1.0]:
+		var pin := Node3D.new()
+		pin.position = Vector3(side * PIN_OPEN, 0.02, -0.62)
+		_fork_node.add_child(pin)
+		ArtKit.box(pin, Vector3(0.34, 0.3, 0.34), Vector3.ZERO, ArtKit.flat(Color(1.0, 0.75, 0.05), 0.4))
+		ArtKit.box(pin, Vector3(0.12, 0.42, 0.42), Vector3(side * 0.2, 0, 0), ArtKit.flat(Color(0.08, 0.08, 0.09), 0.5))
+		_pins.append(pin)
+
+
+func _slide_pins(to: float, time: float) -> void:
+	for i in 2:
+		var move := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		move.tween_property(_pins[i], "position:x", to * (-1.0 if i == 0 else 1.0), time)
+
+
 ## Lou, the driver: a simple placeholder figure in the original blue kepi (docs/CHARACTERS.md).
 func _add_driver() -> void:
 	var lou := Node3D.new()
 	lou.position = Vector3(-0.55, 1.75, -3.42)
 	add_child(lou)
+	if BlockKit.blocky():
+		var figure := CrewKit.figure(CrewKit.Who.LOU, true)
+		figure.scale = Vector3.ONE * 0.72
+		lou.add_child(figure)
+		return
 	var vest := ArtKit.flat(Color(0.95, 0.42, 0.05), 0.8)
 	var skin := ArtKit.flat(Color(0.72, 0.48, 0.36), 0.7)
 	ArtKit.box(lou, Vector3(0.44, 0.58, 0.26), Vector3(0, 0.3, 0), vest)
@@ -174,6 +209,7 @@ func _physics_process(delta: float) -> void:
 	hydraulic_demand = absf(input_lever)
 	drive(delta)
 	_update_aim()
+	_guide_forks(delta)
 	_step_arm(delta)
 	_step_held(delta)
 	_step_loose(delta)
@@ -209,6 +245,47 @@ func _update_aim() -> void:
 		shape.disabled = slip
 
 
+## Funnel-shaped pockets: as the forks go in the truck is eased straight, then drawn the
+## last bit home, and the pins snap shut by themselves.
+func _guide_forks(delta: float) -> void:
+	scrape = 0.0
+	if _released and (aim.dumpster != _released or aim.gap > float(config["latch"]["rearm_gap"])):
+		_released = null
+	if held or aim.dumpster == null or arm.angle > 0.05:
+		return
+	var latch: Dictionary = config["latch"]
+	var pushing := input_throttle > 0.05 or forward_speed > 0.15
+	if not pushing or aim.dumpster == _released or aim.dumpster.pieces.is_empty():
+		return
+	var wide := absf(aim.lateral) > float(latch["guide_lateral"]) or absf(aim.yaw) > float(latch["guide_yaw"])
+	if wide or aim.gap > float(latch["guide_gap"]) or aim.gap < -float(latch["depth_over"]):
+		return
+	var ease_in := clampf(float(latch["guide_rate"]) * clampf(forward_speed, 0.0, 1.5) * delta, 0.0, 0.2)
+	var about := global_transform * Vector3(0, 0, GameData.vec3(config["arm"]["seat"]).z)
+	var turn := Basis(Vector3.UP, aim.yaw * ease_in)
+	global_transform = Transform3D(turn * global_basis, about + turn * (global_position - about) + global_basis.x * aim.lateral * ease_in)
+	if aim.gap < 1.5:
+		scrape = clampf(forward_speed / 2.5, 0.0, 1.0)
+	if not aim.straight:
+		return
+	if aim.gap < float(latch["pull_gap"]) and not input_brake:
+		var lacking := maxf(0.0, float(latch["pull_speed"]) - forward_speed)
+		apply_central_force(-global_basis.z * mass * lacking * float(latch["pull_strength"]))
+	if aim.gap < float(latch["lock_gap"]):
+		_lock(aim.dumpster)
+
+
+func _lock(dumpster: Dumpster) -> void:
+	var latch: Dictionary = config["latch"]
+	var strength := clampf(forward_speed / 4.0, 0.25, 1.0)
+	_spear(dumpster)
+	# The truck stops dead against the load and its nose dips.
+	linear_velocity += global_basis.z * forward_speed * 0.85
+	apply_impulse(Vector3.DOWN * float(latch["nose_dip"]) * strength, global_basis * Vector3(0, 0, -5.5))
+	dumpster.swing_lids(1.0 / 120.0, 2.5 * strength)
+	locked.emit(dumpster, strength)
+
+
 func load_on_forks() -> float:
 	return held.mass if held else 0.0
 
@@ -222,7 +299,13 @@ func _step_arm(delta: float) -> void:
 			arm_hit_top.emit(arm.impact)
 		LiftArm.Hit.BOTTOM:
 			arm_hit_bottom.emit(arm.impact, held)
-	if held and arm.angle <= 0.0 and input_lever <= 0.0:
+	_lifted = _lifted or arm.angle > 0.08
+	if held and not _lifted:
+		# Changed your mind? Backing away pops the pins.
+		_backing = _backing + delta if input_throttle < -0.1 and input_lever <= 0.0 else 0.0
+		if _backing > float(config["latch"]["release_time"]):
+			_let_go()
+	elif held and arm.angle <= 0.0 and input_lever <= 0.0:
 		if hit == LiftArm.Hit.BOTTOM:
 			held.swing_lids(delta, arm.impact * 3.0)
 		_let_go()
@@ -253,6 +336,9 @@ func _spear(dumpster: Dumpster) -> void:
 	_settle_from = LiftArm.seat_transform(config["arm"], 0.0).affine_inverse() * held.transform
 	_settle = 0.0
 	_seat_before = held.transform
+	_lifted = false
+	_backing = 0.0
+	_slide_pins(PIN_SHUT, config["latch"]["pin_time"])
 	speared.emit(held)
 
 
@@ -260,6 +346,9 @@ func _let_go() -> void:
 	var dumpster := held
 	held = null
 	_held_shape.disabled = true
+	_released = dumpster
+	_slide_pins(PIN_OPEN, 0.16)
+	unlocked.emit()
 	dumpster.reparent(get_parent(), true)
 	dumpster.held = false
 	dumpster.collision_layer = 4
@@ -279,9 +368,9 @@ func _step_held(delta: float) -> void:
 		return
 	_settle = minf(1.0, _settle + delta / float(config["latch"]["settle_time"]))
 	var seat := LiftArm.seat_transform(config["arm"], arm.angle)
-	held.transform = seat * _settle_from.interpolate_with(Transform3D.IDENTITY, smoothstep(0.0, 1.0, _settle))
+	held.transform = seat * _settle_from.interpolate_with(Transform3D.IDENTITY, ease(_settle, 0.35))
 	# Low dumpsters bump into walls; once above the cab nothing is up there to hit.
-	_held_shape.disabled = arm.angle < 0.05 or arm.angle > 1.0
+	_held_shape.disabled = arm.angle > 1.0
 	_held_shape.transform = seat * Transform3D(Basis.IDENTITY, Vector3(0, 0.95, 0.02))
 	_pour(delta)
 	_seat_before = held.transform

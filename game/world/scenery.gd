@@ -47,6 +47,10 @@ func _solid(size: Vector3, at: Vector3, yaw := 0.0) -> void:
 
 
 func _source(file: String) -> Node3D:
+	if BlockKit.blocky():
+		var made := BlockKit.model(file)
+		_sources.append(made)
+		return made
 	var root := (load(ArtKit.ROOT + "models/" + file + ".glb") as PackedScene).instantiate() as Node3D
 	_sources.append(root)
 	return root
@@ -92,7 +96,28 @@ func _aircon() -> Node3D:
 	return _library["prop:aircon"]
 
 
+const VIVID: Array[Color] = [Color(0.93, 0.42, 0.35), Color(0.98, 0.76, 0.33), Color(0.36, 0.72, 0.70), Color(0.45, 0.66, 0.92), Color(0.80, 0.47, 0.36), Color(0.62, 0.80, 0.48), Color(0.74, 0.58, 0.86), Color(0.95, 0.86, 0.70)]
+
+
+func _pick_tint(kit: String, plaster: Array[Color]) -> Color:
+	if BlockKit.blocky():
+		return VIVID[_rng.randi() % VIVID.size()]
+	return TINTS[_rng.randi() % TINTS.size()] if kit == "fac" else plaster[_rng.randi() % plaster.size()]
+
+
+func _slab(at: Transform3D, middle: Vector3, size: Vector3, color: Color, far := 0.0, shadow := false) -> void:
+	_batch.add(_unit_box, at * Transform3D(Basis.from_scale(size), middle), color, BlockKit.material(Color.WHITE, true), shadow, 0.0, far)
+
+
 func _fire_escape(face: Transform3D, floors: int) -> void:
+	if BlockKit.blocky():
+		for level in range(1, floors):
+			var here := face * Transform3D(Basis.IDENTITY, Vector3(0, BAY * level + 0.2, 0))
+			_slab(here, Vector3(0, 0, 0.6), Vector3(2.9, 0.16, 1.2), Color(0.3, 0.32, 0.4), 130.0, true)
+			_slab(here, Vector3(0, 0.9, 1.14), Vector3(2.9, 0.14, 0.12), Color(0.3, 0.32, 0.4), 130.0)
+			for x: float in [-1.38, -0.46, 0.46, 1.38]:
+				_slab(here, Vector3(x, 0.45, 1.14), Vector3(0.12, 0.9, 0.12), Color(0.3, 0.32, 0.4), 90.0)
+		return
 	for level in range(1, floors):
 		var at := face * Transform3D(Basis.IDENTITY, Vector3(0, BAY * level + 0.35, 0.95))
 		_batch.add(_part("fire_escape", "modular_fire_escape_platform_middle"), at)
@@ -102,6 +127,9 @@ func _fire_escape(face: Transform3D, floors: int) -> void:
 ## Flat wall with windows. Close up it is the full model kit; far away it is one box and
 ## dark panes, so a whole city stays cheap to draw.
 func _facade(face: Transform3D, bays: int, floors: int, kit: String, tint: Color, ground_floor: Callable) -> void:
+	if BlockKit.blocky():
+		_block_facade(face, bays, floors, tint, ground_floor)
+		return
 	var main: Array = WINDOWS[[0, 1, 2][_rng.randi() % 3] if kit == "fac" else [0, 2, 3][_rng.randi() % 3]]
 	var pane := ArtKit.flat(Color(0.07, 0.085, 0.10), 0.18)
 	var trim := "cornice01_standard_standard_01" if kit == "fac" else "cornice_standard_standard_01"
@@ -118,3 +146,23 @@ func _facade(face: Transform3D, bays: int, floors: int, kit: String, tint: Color
 		var x := -BAY * bay
 		_batch.add(_part(kit, "crown_standard_standard_01"), face * Transform3D(Basis.IDENTITY, Vector3(x, BAY * floors, 0)), tint, null, false, 0.0, 160.0)
 		_batch.add(_part(kit, trim), face * Transform3D(Basis.IDENTITY, Vector3(x, BAY, 0)), tint, null, false, 0.0, NEAR)
+
+
+## Fat window frames, one row of blocks per floor and a chunky ledge on top.
+func _block_facade(face: Transform3D, bays: int, floors: int, tint: Color, ground_floor: Callable) -> void:
+	var trim := Color(0.98, 0.96, 0.9) if _rng.randf() < 0.6 else tint.darkened(0.35)
+	var glass: Color = [Color(0.42, 0.70, 0.88), Color(0.35, 0.58, 0.80), Color(0.55, 0.80, 0.92)][_rng.randi() % 3]
+	var tall := _rng.randf_range(1.5, 1.9)
+	for level in floors:
+		for bay in bays:
+			var at := face * Transform3D(Basis.IDENTITY, Vector3(-BAY * bay, BAY * level, 0))
+			if level == 0 and ground_floor.is_valid():
+				ground_floor.call(at, tint, bay)
+				continue
+			_slab(at, Vector3(-1.5, 1.6, -0.15), Vector3(1.7, tall + 0.35, 0.5), trim, 190.0)
+			var lit := _rng.randf() < 0.14
+			_slab(at, Vector3(-1.5, 1.6, -0.1), Vector3(1.3, tall, 0.5), Color(1.0, 0.88, 0.5) if lit else glass)
+			_slab(at, Vector3(-1.5, 1.6 - tall / 2 - 0.22, 0.08), Vector3(2.0, 0.2, 0.5), trim, 110.0)
+	var long := BAY * bays
+	_slab(face, Vector3(-long / 2, BAY * floors + 0.3, 0.05), Vector3(long, 0.7, 0.9), trim, 0.0, true)
+	_slab(face, Vector3(-long / 2, BAY + 0.05, -0.05), Vector3(long, 0.3, 0.6), trim)

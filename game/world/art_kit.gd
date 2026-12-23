@@ -11,6 +11,12 @@ const ALIASES := {
 	"modular_factory_facade_windows_glass": "modular_factory_facade_windows",
 }
 
+## Plain colours standing in for the photo textures in the blocky looks.
+const BLOCK_TINTS := {
+	"asphalt010": Color(0.42, 0.44, 0.50), "concrete033": Color(0.86, 0.83, 0.77), "concrete034": Color(0.72, 0.74, 0.78),
+	"concrete035": Color(1.05, 1.05, 1.1), "facade006": Color(0.72, 0.84, 0.95), "facade018a": Color(0.86, 0.80, 0.94), "facade020a": Color(0.95, 0.86, 0.76),
+}
+
 static var _materials: Dictionary = {}
 
 
@@ -48,7 +54,9 @@ static func textured(material_name: String) -> StandardMaterial3D:
 
 
 ## World-space tiled material for big boxes (ground, walls, towers).
-static func tiled(file: String, scale: float, tint := Color.WHITE, rough := 1.0) -> StandardMaterial3D:
+static func tiled(file: String, scale: float, tint := Color.WHITE, rough := 1.0) -> Material:
+	if BlockKit.blocky():
+		return BlockKit.material(BLOCK_TINTS.get(file, Color.WHITE) * tint, true, file.begins_with("facade"))
 	var key := "w:%s|%s|%s|%s" % [file, scale, tint, rough]
 	if _materials.has(key):
 		return _materials[key]
@@ -89,11 +97,14 @@ static func flat(color: Color, rough := 0.6, metal := 0.0, glow := 0.0) -> Stand
 static func tinted(rough := 0.7) -> StandardMaterial3D:
 	var material := flat(Color(1, 1, 1, 0.999), rough)
 	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = BlockKit.blocky()
 	return material
 
 
 ## Dirty vehicle paint. y_offset is the mesh's height so mud collects low down.
 static func paint(color: Color, rough := 0.35, metal := 0.0, dirt := 0.55, y_offset := 0.0) -> ShaderMaterial:
+	if BlockKit.blocky():
+		return BlockKit.material(Color.from_hsv(color.h, color.s * 0.85, clampf(0.5 + color.v * 0.75, 0.3, 0.95)))
 	var key := "p:%s|%s|%s|%s|%s" % [color, rough, metal, dirt, y_offset]
 	if _materials.has(key):
 		return _materials[key]
@@ -170,6 +181,8 @@ static func meshes(node: Node) -> Array[MeshInstance3D]:
 
 
 static func model(file: String, colors: Dictionary = {}) -> Node3D:
+	if BlockKit.blocky():
+		return BlockKit.model(file, colors)
 	var scene: PackedScene = load(ROOT + "models/" + file + ".glb")
 	var root: Node3D = scene.instantiate()
 	for mesh_node in meshes(root):

@@ -114,7 +114,7 @@ func _half_block(low_x: float, high_x: float, north: float, south: float, alley_
 		var z0 := north + part * bays * BAY
 		var z1 := z0 + bays * BAY
 		var kit := "fac" if _rng.randf() < 0.6 else "apt"
-		var tint: Color = TINTS[_rng.randi() % TINTS.size()] if kit == "fac" else PLASTER[_rng.randi() % PLASTER.size()]
+		var tint: Color = _pick_tint(kit, PLASTER)
 		var floors := _rng.randi_range(4, 6)
 		_mass(Vector2(low_x, z0), Vector2(high_x, z1), floors, kit, tint)
 		var street_side := Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(low_x, 0, z1)) if alley_on_east else Transform3D(Basis(Vector3.UP, PI / 2), Vector3(high_x, 0, z0))
@@ -129,7 +129,7 @@ func _half_block(low_x: float, high_x: float, north: float, south: float, alley_
 
 
 func _mass(low: Vector2, high: Vector2, floors: int, kit: String, tint: Color) -> void:
-	var skin := ArtKit.tiled("factory", 0.34, tint * Color(0.9, 0.84, 0.81)) if kit == "fac" else ArtKit.tiled("plaster", 0.34, tint)
+	var skin := ArtKit.tiled("factory", 0.34, tint * (Color.WHITE if BlockKit.blocky() else Color(0.9, 0.84, 0.81))) if kit == "fac" else ArtKit.tiled("plaster", 0.34, tint)
 	var tall := floors * BAY + 0.4
 	var middle := (low + high) / 2.0
 	_box(Vector3(high.x - low.x - 0.6, tall, high.y - low.y - 0.6), Vector3(middle.x, tall / 2, middle.y), skin)
@@ -138,10 +138,15 @@ func _mass(low: Vector2, high: Vector2, floors: int, kit: String, tint: Color) -
 		_box(Vector3(2.2, 1.6, 2.6), Vector3(middle.x - 5 + k * 9, tall + 0.9, middle.y - 4 + k * 7), ArtKit.flat(Color(0.5, 0.52, 0.53), 0.6, 0.3), false, 0.0, false, 220.0)
 
 
+func _shop_tint() -> Color:
+	var pick := SHOP_COLORS[_rng.randi() % SHOP_COLORS.size()]
+	return Color.from_hsv(pick.h, pick.s * 0.9, 0.9) if BlockKit.blocky() else pick
+
+
 ## Glass shop front for one bay; colour and sign change every few bays.
 func _shop_front(at: Transform3D, _tint: Color, bay: int) -> void:
 	if bay % 3 == 0:
-		_shop_color = SHOP_COLORS[_rng.randi() % SHOP_COLORS.size()]
+		_shop_color = _shop_tint()
 	_batch.add(_unit_box, at * Transform3D(Basis.from_scale(Vector3(3.0, 3.0, 0.1)), Vector3(-1.5, 1.5, -0.22)), Color.WHITE, ArtKit.flat(Color(0.05, 0.06, 0.075), 0.08), false)
 	_part_box(at, Vector3(-1.5, 2.78, 0.04), Vector3(3.0, 0.5, 0.3), _shop_color, 0.0)
 	_part_box(at, Vector3(-1.5, 0.22, -0.04), Vector3(3.0, 0.44, 0.3), _shop_color, NEAR)
@@ -151,7 +156,7 @@ func _shop_front(at: Transform3D, _tint: Color, bay: int) -> void:
 		return
 	if _rng.randf() < 0.6:
 		var awning := at * Transform3D(Basis(Vector3.RIGHT, 0.42) * Basis.from_scale(Vector3(5.4, 0.06, 1.5)), Vector3(-1.5, 2.72, 0.8))
-		_batch.add(_unit_box, awning, SHOP_COLORS[_rng.randi() % SHOP_COLORS.size()].lightened(0.12), ArtKit.tinted(), true, 0.0, NEAR)
+		_batch.add(_unit_box, awning, _shop_tint().lightened(0.12), ArtKit.tinted(), true, 0.0, NEAR)
 	else:
 		_sign(at * Transform3D(Basis.IDENTITY, Vector3(-1.5, 2.8, 0.22)), SHOP_NAMES[_rng.randi() % SHOP_NAMES.size()], 0.0062, 80.0)
 
@@ -178,6 +183,16 @@ func _sign(at: Transform3D, text: String, pixel: float, far: float) -> Label3D:
 
 func _back_door(at: Transform3D, tint: Color, _bay: int, kit: String) -> void:
 	var roll := _rng.randf()
+	if BlockKit.blocky():
+		if roll < 0.2:
+			_slab(at, Vector3(-1.5, 1.2, -0.05), Vector3(1.5, 2.4, 0.5), Color(0.98, 0.96, 0.9), 150.0)
+			_slab(at, Vector3(-1.5, 1.1, 0.0), Vector3(1.1, 2.1, 0.5), VIVID[_rng.randi() % VIVID.size()], 150.0)
+		elif roll < 0.42:
+			for k in 5:
+				_slab(at, Vector3(-1.5, 0.27 + k * 0.52, -0.06), Vector3(2.4, 0.46, 0.5), Color(0.62, 0.68, 0.78), 150.0)
+		elif roll < 0.56:
+			_slab(at, Vector3(-1.4, 1.5, 0.15), Vector3(0.6, 0.8, 0.35), Color(0.7, 0.74, 0.78), 90.0)
+		return
 	if roll < 0.18:
 		_batch.add(_part(kit, "wall_door_centered_large_01"), at, tint, null, false)
 		_batch.add(_part(kit, "door_centered_large_01"), at, Color.WHITE, null, false)
@@ -219,6 +234,11 @@ func _alley_dressing(i: int, j: int, x: float, north: float, south: float) -> vo
 	var pole_x := x + pole_side * (_alley - 0.35)
 	for k in 3:
 		var pole_z := south - 14.0 - k * 30.0
+		if BlockKit.blocky():
+			_prop("power_pole", Vector3(pole_x, 0, pole_z))
+			if k < 2:
+				_box(Vector3(0.05, 0.05, 30.0), Vector3(pole_x, 8.7, pole_z - 15.0), wire, false, 0.0, false, 90.0)
+			continue
 		var at := Transform3D(Basis(Vector3.UP, PI / 2).scaled(Vector3.ONE * 1.3), Vector3(pole_x, 0, pole_z))
 		_batch.add(_part("power_pole", "pole_large"), at)
 		_batch.add(_part("power_pole", "support_large_01"), at * Transform3D(Basis.IDENTITY, Vector3(0, 6.3, 0)), Color.WHITE, null, true, 0.0, 120.0)
@@ -299,7 +319,7 @@ func _ring_side(origin: Vector3, yaw: float, long: float) -> void:
 			count = bays - bay
 		var floors := _rng.randi_range(3, 6)
 		var kit := "fac" if _rng.randf() < 0.55 else "apt"
-		var tint: Color = TINTS[_rng.randi() % TINTS.size()] if kit == "fac" else PLASTER[_rng.randi() % PLASTER.size()]
+		var tint: Color = _pick_tint(kit, PLASTER)
 		var here := face * Transform3D(Basis.IDENTITY, Vector3(-BAY * bay, 0, 0))
 		_facade(here, count, floors, kit, tint, _shop_front)
 		var a := here * Vector3(0, 0, 0)

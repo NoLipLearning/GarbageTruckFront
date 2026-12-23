@@ -36,6 +36,12 @@ permission for a cameo, record it in `docs/DECISIONS.md` first.
 ### "Rookie" and "Old Timer"
 - Plain modern sanitation workers, so not everyone has to play a bit character.
 
+## Wacky crew styles (proposals, D-009)
+All original, built in `game/world/crew_kit.gd`. Eric picks one.
+- **Noodle-arm goofballs**: huge noses, tall hair, floppy arms, made-up creature colours.
+- **Junk for heads**: a dumpster, a traffic cone, a boom box and a toilet.
+- **Alley animals**: a raccoon, a seagull, a rat and a bulldog.
+
 ## NPCs
 - **Dispatcher Dot**: radio voice; gives routes, scolds you for missed cans.
 - **Scale House Sal**: weighs you in and out, roasts overweight trucks.

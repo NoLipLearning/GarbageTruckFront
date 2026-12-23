@@ -59,6 +59,8 @@ func _dress(mesh: Mesh) -> Mesh:
 		var dressed := mesh.duplicate() as Mesh
 		for i in dressed.get_surface_count():
 			var source := dressed.surface_get_material(i)
+			if source is ShaderMaterial:
+				continue  # blocky art comes finished
 			var part := source.resource_name if source else ""
 			var paint := ArtKit.vehicle_material(part, {}, 0.0)
 			dressed.surface_set_material(i, paint if paint else ArtKit.textured(part))

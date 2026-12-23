@@ -42,7 +42,10 @@
     "own_mass_kg": 700,
     "kick": 0.8
   },
-  "latch": {"lateral": 0.3, "yaw": 0.17, "depth_short": 0.6, "depth_over": 0.3, "settle_time": 0.25},
+  "latch": {"lateral": 0.36, "yaw": 0.2, "depth_short": 0.6, "depth_over": 0.3, "settle_time": 0.2,
+    "guide_gap": 3.2, "guide_lateral": 0.75, "guide_yaw": 0.32, "guide_rate": 2.2,
+    "pull_gap": 0.7, "pull_speed": 1.5, "pull_strength": 5.0,
+    "lock_gap": 0.1, "rearm_gap": 1.0, "release_time": 0.3, "nose_dip": 5200, "pin_time": 0.11},
   "hopper": {"min": [-1.0, 1.7, -1.95], "max": [1.0, 3.6, -0.1], "catch_time": 0.3, "pack_time": 1.6, "roof_time": 5.0},
   "body": {"capacity_lb": 12000, "eject_lb_per_s": 1150, "piece_lb": 150, "door_time": 1.1, "max_speed": 3.0, "push_speed": 2.6}
 }
