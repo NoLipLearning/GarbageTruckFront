@@ -85,6 +85,13 @@ static func flat(color: Color, rough := 0.6, metal := 0.0, glow := 0.0) -> Stand
 	return material
 
 
+## One plain material for boxes of any colour, so they can all be drawn together.
+static func tinted(rough := 0.7) -> StandardMaterial3D:
+	var material := flat(Color(1, 1, 1, 0.999), rough)
+	material.vertex_color_use_as_albedo = true
+	return material
+
+
 ## Dirty vehicle paint. y_offset is the mesh's height so mud collects low down.
 static func paint(color: Color, rough := 0.35, metal := 0.0, dirt := 0.55, y_offset := 0.0) -> ShaderMaterial:
 	var key := "p:%s|%s|%s|%s|%s" % [color, rough, metal, dirt, y_offset]
@@ -124,6 +131,7 @@ static func vehicle_material(part: String, colors: Dictionary, y: float) -> Mate
 	match part:
 		"paint": return paint(colors.get("paint", Color(0.035, 0.23, 0.12)), 0.28, 0.0, dirt, y)
 		"paint2": return paint(colors.get("paint2", Color(0.86, 0.85, 0.80)), 0.35, 0.0, dirt * 0.8, y)
+		"yellow": return paint(Color(0.8, 0.5, 0.04), 0.4, 0.0, 0.8, y + 0.5)
 		"accent": return paint(colors.get("accent", Color(0.93, 0.46, 0.05)), 0.33, 0.0, dirt, y)
 		"dump": return paint(colors.get("dump", Color(0.06, 0.20, 0.34)), 0.45, 0.0, 0.8, y + 0.6)
 		"black": return paint(Color(0.035, 0.035, 0.038), 0.5, 0.0, dirt, y)

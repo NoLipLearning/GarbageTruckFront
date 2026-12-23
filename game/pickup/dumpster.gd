@@ -20,7 +20,7 @@ var _tilt_before := 0.0
 signal lid_slapped(strength: float)
 
 
-func setup(stop: Dictionary, piece_data: Dictionary, rng: RandomNumberGenerator) -> void:
+func setup(stop: Dictionary, place: Transform3D, piece_data: Dictionary, rng: RandomNumberGenerator) -> void:
 	stop_name = stop["name"]
 	var tint: Array = stop["color"]
 	var visual := ArtKit.model("dumpster", {"dump": Color(tint[0], tint[1], tint[2])})
@@ -39,7 +39,7 @@ func setup(stop: Dictionary, piece_data: Dictionary, rng: RandomNumberGenerator)
 	physics_material_override = surface
 	_fill(stop, piece_data, rng)
 	mass = EMPTY_KG + load_kg()
-	home = Transform3D(Basis.IDENTITY, GameData.vec3(stop["at"]))
+	home = place
 
 
 func _add_box(size: Vector3, at: Vector3) -> void:
@@ -90,6 +90,12 @@ func load_pounds() -> float:
 func remove_piece(piece: TrashPiece) -> void:
 	pieces.erase(piece)
 	mass = EMPTY_KG + load_kg()
+
+
+## Trash under closed lids is only worth drawing up close.
+func show_load(on: bool) -> void:
+	for piece in pieces:
+		piece.visible = on
 
 
 ## Lids are loose flaps: gravity swings them, and jolts throw them open.

@@ -14,6 +14,7 @@ const INK := Color(0.05, 0.07, 0.06, 0.82)
 var font: Font = load("res://assets/slice/fonts/LilitaOne-Regular.ttf")
 var root := Control.new()
 var pounds := 0.0
+var capacity := 12000.0
 var dollars := 0.0
 var _pounds_shown := 0.0
 var _dollars_shown := 0.0
@@ -23,6 +24,8 @@ var _stop: Label
 var _tip: Label
 var _keys: Label
 var _aim_view: AimView
+var map := MapView.new()
+var _bar: ColorRect
 var _card: PanelContainer
 var _card_text: Label
 var _pop_lane := 0
@@ -62,14 +65,75 @@ class AimView:
 		return box
 
 
+## North-up map with the route, the stops left and the truck.
+class MapView:
+	extends Control
+	var roads: RoadMap
+	var route := PackedVector2Array()
+	var truck_at := Vector2.ZERO
+	var truck_yaw := 0.0
+	var stops: Array[Vector2] = []
+	var cars: Array[Vector2] = []
+	## Metres per pixel, set from the size of the city.
+	var _scale := 1.0
+	var _low := Vector2.ZERO
+
+	func fit(road_map: RoadMap) -> void:
+		roads = road_map
+		var high := Vector2(-INF, -INF)
+		_low = Vector2(INF, INF)
+		for street in roads.streets:
+			for id: int in [street.a, street.b]:
+				_low = _low.min(roads.point_at(id))
+				high = high.max(roads.point_at(id))
+		_low -= Vector2(22, 26)
+		high += Vector2(22, 18)
+		var span := high - _low
+		_scale = minf(size.x / span.x, size.y / span.y)
+		_low -= (size / _scale - span) / 2.0
+
+	func _spot(at: Vector2) -> Vector2:
+		return (at - _low) * _scale
+
+	func _draw() -> void:
+		if roads == null:
+			return
+		var box := StyleBoxFlat.new()
+		box.bg_color = INK
+		box.set_corner_radius_all(12)
+		draw_style_box(box, Rect2(Vector2.ZERO, size))
+		for street in roads.streets:
+			draw_line(_spot(roads.point_at(street.a)), _spot(roads.point_at(street.b)), Color(0.42, 0.46, 0.44) if not street.alley else Color(0.3, 0.33, 0.31), 7.0 if not street.alley else 5.0, true)
+		draw_circle(_spot(roads.tip), 7.0, Color(0.62, 0.45, 0.26))
+		if route.size() > 1:
+			var line := PackedVector2Array()
+			for at in route:
+				line.append(_spot(at))
+			draw_polyline(line, AMBER, 3.0, true)
+		for at in cars:
+			draw_circle(_spot(at), 2.0, Color(0.75, 0.78, 0.76))
+		for at in stops:
+			draw_circle(_spot(at), 5.0, Color(0.05, 0.07, 0.06))
+			draw_circle(_spot(at), 3.8, GREEN)
+		draw_set_transform(_spot(truck_at), -truck_yaw, Vector2.ONE)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, -10), Vector2(6.5, 7), Vector2(0, 3.5), Vector2(-6.5, 7)]), Color.WHITE)
+
+
 func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	var panel := _panel(Vector2(20, 18), Vector2(250, 104))
-	_weight = _label(panel, 34, Color.WHITE, Vector2(16, 8))
+	var panel := _panel(Vector2(20, 18), Vector2(290, 122))
+	_weight = _label(panel, 30, Color.WHITE, Vector2(16, 10))
 	_money = _label(panel, 34, GREEN, Vector2(16, 52))
-	_stop = _label(root, 24, Color(1, 1, 1), Vector2(24, 128))
+	for shade: Array in [[Color(1, 1, 1, 0.16), 258.0], [GREEN, 0.0]]:
+		_bar = ColorRect.new()
+		_bar.color = shade[0]
+		_bar.position = Vector2(16, 102)
+		_bar.size = Vector2(shade[1], 8)
+		_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(_bar)
+	_stop = _label(root, 24, Color(1, 1, 1), Vector2(24, 146))
 	_stop.add_theme_constant_override("outline_size", 8)
 	_tip = _label(root, 30, Color.WHITE, Vector2.ZERO)
 	_tip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -83,16 +147,24 @@ func _ready() -> void:
 	_keys.offset_bottom = -12
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keys.add_theme_constant_override("outline_size", 6)
-	_keys.text = "W A S D  drive     UP / DOWN  arms     SPACE  brake     C  front view     H  horn     R  start over"
+	_keys.text = "W A S D  drive     UP / DOWN  arms     SPACE  brake     F  dump     C  front view     T  unstick     H  horn"
 	_aim_view = AimView.new()
 	_aim_view.font = font
 	_aim_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_aim_view.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_aim_view.offset_left = -190
-	_aim_view.offset_right = -20
+	_aim_view.offset_left = -430
+	_aim_view.offset_right = -260
 	_aim_view.offset_top = 18
 	_aim_view.offset_bottom = 218
 	root.add_child(_aim_view)
+	map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	map.offset_left = -250
+	map.offset_right = -20
+	map.offset_top = 18
+	map.offset_bottom = 288
+	map.size = Vector2(230, 270)
+	root.add_child(map)
 	_build_card()
 	if DisplayServer.is_touchscreen_available():
 		_build_touch()
@@ -154,7 +226,9 @@ func _build_touch() -> void:
 		[&"gas", "GO", 1.0, Vector2(-125, -130), Vector2(105, 110)],
 		[&"reverse", "BACK", 1.0, Vector2(-240, -130), Vector2(105, 110)],
 		[&"camera", "VIEW", 1.0, Vector2(-125, -215), Vector2(105, 70)],
-		[&"restart", "AGAIN", 1.0, Vector2(-240, -215), Vector2(105, 70)],
+		[&"dump", "DUMP", 1.0, Vector2(-240, -215), Vector2(105, 70)],
+		[&"unstick", "UNSTICK", 1.0, Vector2(-125, -295), Vector2(105, 70)],
+		[&"restart", "AGAIN", 1.0, Vector2(-240, -295), Vector2(105, 70)],
 	]
 	for entry: Array in buttons:
 		var pad := TouchPad.new()
@@ -251,7 +325,9 @@ func hide_card() -> void:
 func _process(delta: float) -> void:
 	_pounds_shown = lerpf(_pounds_shown, pounds, 1.0 - exp(-7.0 * delta))
 	_dollars_shown = lerpf(_dollars_shown, dollars, 1.0 - exp(-7.0 * delta))
-	_weight.text = "%s lb" % _commas(roundi(_pounds_shown))
+	_weight.text = "%s lb on truck" % _commas(roundi(_pounds_shown))
+	_bar.size.x = 258.0 * clampf(_pounds_shown / capacity, 0.0, 1.0)
+	_bar.color = GREEN if _pounds_shown < capacity * 0.85 else AMBER
 	_money.text = "$%d" % roundi(_dollars_shown)
 
 

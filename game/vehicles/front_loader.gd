@@ -11,6 +11,9 @@ signal set_down(dumpster: Dumpster)
 signal piece_thrown(piece: TrashPiece)
 signal piece_caught(piece: TrashPiece)
 signal packed
+## The hopper's load, in pounds, just became part of the body's cargo.
+signal packing_started(pounds: float)
+signal ejected(piece: TrashPiece)
 
 ## Fork/pocket line-up, refreshed every physics tick for the HUD and camera.
 class Aim:
@@ -34,6 +37,14 @@ var loose: Array[TrashPiece] = []
 ## Tuning shared with the stop data (fling, shake_jolt).
 var pour: Dictionary = {}
 var packing := false
+## Trash in the body, in pounds.
+var cargo := 0.0
+## True while the driver holds the dump control. The game decides where that is allowed.
+var input_dump := false
+## Kinds and shares of trash that come out at the landfill.
+var eject_mix: Dictionary = {}
+var piece_data: Dictionary = {}
+var door := 0.0
 
 var _arm_node: Node3D
 var _fork_node: Node3D
@@ -49,6 +60,8 @@ var _seat_before := Transform3D.IDENTITY
 var _load_velocity_before := Vector3.ZERO
 var _shake_wait := 0.0
 var _rng := RandomNumberGenerator.new()
+var _door_node := Node3D.new()
+var _eject_debt := 0.0
 
 
 func _init() -> void:
@@ -57,7 +70,7 @@ func _init() -> void:
 	setup_vehicle(data)
 	arm = LiftArm.new(data["arm"])
 	collision_layer = 2
-	collision_mask = 1 | 4 | 8
+	collision_mask = 1 | 4 | 8 | 16
 	_build_visual()
 	_build_shapes()
 
@@ -75,7 +88,29 @@ func _build_visual() -> void:
 	for side: String in ["L", "R"]:
 		_rams.append([visual.find_child("LiftBase" + side, true, false), visual.find_child("LiftRod" + side, true, false)])
 	_blade = ArtKit.box(self, Vector3(1.8, 1.5, 0.12), Vector3(0, 2.65, -1.76), ArtKit.paint(Color(0.55, 0.42, 0.12), 0.5, 0.3, 0.9))
+	_build_door()
 	_add_driver()
+
+
+## Tailgate: swings up on its top hinge while the packer blade pushes the load out.
+func _build_door() -> void:
+	_door_node.position = Vector3(0, 3.55, 5.12)
+	add_child(_door_node)
+	ArtKit.box(self, Vector3(1.9, 1.95, 0.04), Vector3(0, 2.5, 5.09), ArtKit.flat(Color(0.015, 0.015, 0.015), 0.9))
+	ArtKit.box(_door_node, Vector3(2.1, 2.15, 0.1), Vector3(0, -1.05, 0.06), ArtKit.paint(Color(0.035, 0.23, 0.12), 0.28, 0.0, 0.55, 2.5))
+	for x: float in [-0.7, 0.7]:
+		ArtKit.box(_door_node, Vector3(0.1, 2.05, 0.08), Vector3(x, -1.05, 0.13), ArtKit.paint(Color(0.03, 0.19, 0.1), 0.35, 0.0, 0.6, 2.5))
+	for line: Array in [["27", -0.75, 0.009], ["KEEP BACK 50 FT", -1.3, 0.0022]]:
+		var label := Label3D.new()
+		label.text = line[0]
+		label.font = load(ArtKit.ROOT + "fonts/LilitaOne-Regular.ttf")
+		label.font_size = 64
+		label.outline_size = 0
+		label.pixel_size = line[2]
+		label.modulate = Color(0.92, 0.91, 0.86)
+		label.double_sided = false
+		label.position = Vector3(0, line[1], 0.19)
+		_door_node.add_child(label)
 
 
 ## Lou, the driver: a simple placeholder figure in the original blue kepi (docs/CHARACTERS.md).
@@ -142,6 +177,7 @@ func _physics_process(delta: float) -> void:
 	_step_arm(delta)
 	_step_held(delta)
 	_step_loose(delta)
+	_step_dump(delta)
 	_pose()
 
 
@@ -236,7 +272,9 @@ func _let_go() -> void:
 
 func _step_held(delta: float) -> void:
 	for node in get_tree().get_nodes_in_group("dumpsters"):
-		(node as Dumpster).swing_lids(delta)
+		var dumpster := node as Dumpster
+		if dumpster.global_position.distance_squared_to(global_position) < 900.0:
+			dumpster.swing_lids(delta)
 	if held == null:
 		return
 	_settle = minf(1.0, _settle + delta / float(config["latch"]["settle_time"]))
@@ -314,12 +352,14 @@ func _pack() -> void:
 	var time: float = config["hopper"]["pack_time"]
 	var sweep := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	sweep.tween_property(_blade, "position:z", -0.35, time).set_trans(Tween.TRANS_SINE)
+	var moved := 0.0
 	for piece: TrashPiece in loose.duplicate():
 		if piece.state != TrashPiece.State.IN_HOPPER:
 			continue
 		piece.state = TrashPiece.State.PACKED
 		loose.erase(piece)
-		mass += piece.mass
+		add_cargo(piece.pounds)
+		moved += piece.pounds
 		piece.freeze = true
 		piece.collision_layer = 0
 		piece.reparent(self, true)
@@ -329,9 +369,53 @@ func _pack() -> void:
 		squash.tween_property(piece, "position:z", 0.1, maxf(0.15, time - wait))
 		squash.parallel().tween_property(piece, "position:y", 2.2, maxf(0.15, time - wait))
 		squash.tween_callback(piece.queue_free)
+	packing_started.emit(moved)
 	sweep.tween_callback(func() -> void: packed.emit())
 	sweep.tween_property(_blade, "position:z", -1.76, time * 0.7).set_trans(Tween.TRANS_SINE)
 	sweep.tween_callback(func() -> void: packing = false)
+
+
+func add_cargo(pounds: float) -> void:
+	cargo += pounds
+	mass += pounds * TrashPiece.LB_TO_KG
+
+
+## Door up, then a steady stream of trash out of the back. Creep forward to spread it.
+func _step_dump(delta: float) -> void:
+	var body: Dictionary = config["body"]
+	var pushing := input_dump and cargo > 0.0
+	door = move_toward(door, 1.0 if pushing else 0.0, delta / float(body["door_time"]))
+	_door_node.rotation.x = -smoothstep(0.0, 1.0, door) * 1.9
+	if not pushing or door < 0.9:
+		return
+	hydraulic_demand = 1.0
+	_eject_debt += float(body["eject_lb_per_s"]) * delta
+	var chunk := minf(float(body["piece_lb"]), cargo)
+	if _eject_debt < chunk:
+		return
+	_eject_debt -= chunk
+	cargo = maxf(0.0, cargo - chunk)
+	mass -= chunk * TrashPiece.LB_TO_KG
+	var kind := _pick_kind()
+	var piece := TrashPiece.create(kind, piece_data[kind])
+	get_parent().add_child(piece)
+	piece.global_transform = global_transform * Transform3D(Basis.from_euler(Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU), Vector3(_rng.randf_range(-0.65, 0.65), _rng.randf_range(1.9, 3.0), 5.75))
+	piece.pounds = chunk
+	var out := global_basis.z * float(body["push_speed"]) + Vector3(0, _rng.randf_range(-0.3, 0.6), 0)
+	piece.throw_into(get_parent(), point_velocity(piece.global_position) + out, Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-2, 2)))
+	ejected.emit(piece)
+
+
+func _pick_kind() -> String:
+	var total := 0.0
+	for kind: String in eject_mix:
+		total += float(eject_mix[kind])
+	var roll := _rng.randf() * total
+	for kind: String in eject_mix:
+		roll -= float(eject_mix[kind])
+		if roll <= 0.0:
+			return kind
+	return "bag"
 
 
 func _pose() -> void:

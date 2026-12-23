@@ -5,8 +5,9 @@ A co-op 3D garbage-collection simulator set in a large, realistic city. Think of
 running a sanitation crew: rear loaders, automated side loaders, front-load dumpster
 trucks, roll-offs, transfer stations and a landfill you have to manage.
 
-The first playable piece is one alley: drive a front loader, spear three dumpsters and
-throw them over the cab. Open `game/` in Godot 4.6.3 and press Play.
+The first playable piece is one solo shift: drive a front loader around six city blocks,
+throw twelve dumpsters over the cab and dump the load at the landfill. Open `game/` in
+Godot 4.6.3 and press Play. Controls and web build: [docs/PLAY.md](docs/PLAY.md).
 Everything else is still a plan for Claude Code to execute.
 
 | Doc | What it covers |

@@ -17,7 +17,8 @@ Rear loader, front loader, landfill dozer. Hand-made map up to 4 km².
 
 ## M0.4b Solo lift test (D-007, asked for by Eric 2026-12-23)
 - [x] One front loader, one alley, three dumpsters: drive, spear, throw over the cab, set back down. Main scene of the project.
-- [x] A bot clears the alley with the player's own inputs in `tests/unit/test_alley_slice.gd`.
+- [x] A bot clears the alley with the player's own inputs in `tests/unit/test_route.gd`.
+- [x] A whole solo shift (D-008): six blocks, twelve stops, light traffic, route arrows and map, load gauge, landfill with a scale and a dump. A bot works it start to finish in the same test file.
 **Accept:** GUT green. Human: Eric plays it and says the lift feels great.
 
 ## M0.5 Netcode spike (throwaway, 1-2 sessions)

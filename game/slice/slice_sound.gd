@@ -1,7 +1,7 @@
 # NET: local-only
 class_name SliceSound
 extends Node3D
-## Every sound in the alley. All samples are original, made by tools/assets/make_sounds.py.
+## Every sound in the game. All samples are original, made by tools/assets/make_sounds.py.
 
 var truck: FrontLoader
 var _loops: Dictionary = {}

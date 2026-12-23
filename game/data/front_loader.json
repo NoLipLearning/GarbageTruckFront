@@ -14,13 +14,13 @@
   "wheel_radius": 0.53,
   "suspension": {"attach_y": 1.15, "stiffness": 80000, "damping": 8500, "static_sag": 0.29},
   "tyre_grip": 0.95,
-  "drive_force": 42000,
-  "max_forward": 12.0,
+  "drive_force": 50000,
+  "max_forward": 17.0,
   "max_reverse": 5.0,
   "brake_force": 90000,
   "coast_drag": 9000,
-  "steer_max": 0.62,
-  "steer_max_fast": 0.2,
+  "steer_max": 0.72,
+  "steer_max_fast": 0.11,
   "steer_rate": 1.5,
   "throttle_rate": 1.8,
 
@@ -43,5 +43,6 @@
     "kick": 0.8
   },
   "latch": {"lateral": 0.3, "yaw": 0.17, "depth_short": 0.6, "depth_over": 0.3, "settle_time": 0.25},
-  "hopper": {"min": [-1.0, 1.7, -1.95], "max": [1.0, 3.6, -0.1], "catch_time": 0.3, "pack_time": 1.6, "roof_time": 5.0}
+  "hopper": {"min": [-1.0, 1.7, -1.95], "max": [1.0, 3.6, -0.1], "catch_time": 0.3, "pack_time": 1.6, "roof_time": 5.0},
+  "body": {"capacity_lb": 12000, "eject_lb_per_s": 1150, "piece_lb": 150, "door_time": 1.1, "max_speed": 3.0, "push_speed": 2.6}
 }

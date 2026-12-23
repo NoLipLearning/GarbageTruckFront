@@ -3,7 +3,7 @@ class_name TrashPiece
 extends RigidBody3D
 ## One bag, box, tire or sofa. Rides frozen inside its dumpster until it is thrown out.
 
-enum State { IN_DUMPSTER, FLYING, IN_HOPPER, PACKED, LITTER }
+enum State { IN_DUMPSTER, FLYING, IN_HOPPER, PACKED, LITTER, TIPPED }
 
 const LB_TO_KG := 0.4536
 

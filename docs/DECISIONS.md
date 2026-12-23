@@ -41,3 +41,13 @@ It uses three dumpsters, so there are three weights to feel. Its web build uses 
 Compatibility renderer and one thread; desktop stays Forward+.
 Art in `assets/slice/` is placeholder and does not follow ASSET_SPEC.md yet.
 **Revisit:** once Eric has played it. Either tune the lift again, or go on to M0.5.
+
+## D-008 A whole solo shift, still ahead of the netcode (2026-12-23)
+Eric asked to "build it out more" after the first alley. We grew the solo game into a
+full shift before starting M0.5: six city blocks, twelve stops, light traffic, and a
+landfill where the load is weighed and dumped. Pay now happens at the landfill, not at
+the hopper. The city is laid out by code from `game/data/city.json`, not by hand, so it
+is a stand-in for M4's Old Town and does not tick any M4 box. The landfill is scenery
+with a dump zone, not the terrain system in the design docs.
+Same limits as D-007: one player, placeholder art, `slice/` assumes a single truck.
+**Next:** M0.5 netcode, so friends can join this shift.
