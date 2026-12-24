@@ -2,11 +2,23 @@ extends GutTest
 ## Plays parts of a shift with a bot that uses the player's own inputs.
 
 
+const FULL_QUEUE := "Jolt Physics job system exceeded the maximum number of jobs"
+
+
 ## Running flat out on a busy computer can fill Jolt's job queue. Jolt then waits and carries
 ## on, so that one engine message is not a failure. Every other error still is.
-func after_each() -> void:
+## Checked every frame, because GUT looks for errors before after_each runs.
+func before_all() -> void:
+	get_tree().physics_frame.connect(_accept_full_queue)
+
+
+func after_all() -> void:
+	get_tree().physics_frame.disconnect(_accept_full_queue)
+
+
+func _accept_full_queue() -> void:
 	for error: GutTrackedError in get_errors():
-		if error.is_engine_error() and "Jolt Physics job system exceeded the maximum number of jobs" in str(error.code, error.rationale):
+		if error.is_engine_error() and FULL_QUEUE in str(error.code, error.rationale):
 			error.handled = true
 
 
