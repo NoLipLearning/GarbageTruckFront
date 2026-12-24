@@ -1,0 +1,16 @@
+{
+  "_doc": "The first six blocks of Port Ashby, and the landfill road. Metres. North is -Z.",
+  "avenues": [0, 111, 222, 333],
+  "streets": [0, -110, -220],
+  "road_half": 6.5,
+  "walk": 3.5,
+  "alley_half": 6.5,
+  "lane": 2.4,
+  "start": {"at": [24, 0, 2.4], "yaw": -90},
+  "alley_heading": [["north", "north"], ["south", "south"], ["north", "north"]],
+  "stops_in": [42, 84],
+  "stop_side": 3.0,
+  "pass_side": -1.5,
+  "traffic": {"cars": 9, "speed": 7.0, "gap": 9.0, "dent_fine": 50},
+  "landfill": {"avenue": 1, "scale_z": -286, "bench": [111, -362], "bench_half": [46, 24], "loop_in": [[111, -334], [122, -345], [138, -348], [147, -358], [134, -370], [104, -370]], "loop_out": [[84, -370], [73, -360], [80, -347], [98, -343], [110, -334], [111, -318]], "tip_center": [104, -370], "tip_half": [26, 9]}
+}

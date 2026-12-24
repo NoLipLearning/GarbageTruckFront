@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curb Works: first shift</title>
+<meta name="claude:search" content="A playable 3D garbage truck game in the browser. Drive a green front loader made of little cubes through six city blocks, throw twelve dumpsters over the cab, dodge traffic, then haul the load to the landfill, cross the scale and dump it. Early test build of Curb Works, a trash truck driving simulator, with keyboard, gamepad and touch controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+@font-face{font-family:Lilita;src:url(LilitaOne-Regular.ttf)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#12301f;color:#fff;font:18px/1.45 Lilita,system-ui,sans-serif;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
+#front{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:clamp(16px,4vw,44px);background:linear-gradient(#0000 30%,#0a1c12e6 80%),url(cover.jpg) center/cover}
+h1{font-weight:400;font-size:clamp(34px,7vw,64px);line-height:1.05;margin:0;text-shadow:0 3px 0 #0008}
+p{margin:0;max-width:38em}
+#keys{display:flex;flex-wrap:wrap;gap:6px 20px}
+#keys b{font-weight:400;color:#ffb53d}
+button{align-self:flex-start;font:inherit;font-size:26px;color:#231500;background:#ffa726;border:0;border-radius:12px;padding:12px 34px;min-height:56px;cursor:pointer}
+button:disabled{background:#33513f;color:#cfe3d6;cursor:default}
+button:focus-visible{outline:4px solid #fff}
+#bar{height:12px;border-radius:6px;background:#0008;overflow:hidden;max-width:420px}
+#bar i{display:block;height:100%;width:0;background:#5fdc77}
+#full{position:absolute;left:50%;transform:translateX(-50%);top:10px;font-size:15px;min-height:44px;padding:8px 14px;opacity:.75;display:none}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Your browser cannot show the game.</canvas>
+<div id="front">
+<h1>Curb Works: first shift</h1>
+<p>Empty twelve dumpsters around the city, then dump the whole load at the landfill. A shift takes about ten minutes.</p>
+<p id="keys"><span><b>W A S D</b> drive</span><span><b>Up / Down</b> arms</span><span><b>Space</b> brake</span><span><b>F</b> dump</span><span><b>C</b> front view</span><span><b>T</b> unstick</span><span><b>H</b> horn</span><span><b>R R</b> start over</span></p>
+<div id="bar"><i></i></div>
+<button id="play" disabled>Loading 0%</button>
+</div>
+<button id="full">Full screen</button>
+<script src="engine.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), play = $('play'), fill = document.querySelector('#bar i');
+// Big files are listed in files.json as {name: {parts: [...], bytes, gzip}} by tools/web/pack_web.py.
+const realFetch = window.fetch.bind(window);
+let got = 0, total = 1;
+const fail = why => { play.textContent = 'Could not load'; play.disabled = true; $('keys').textContent = why; };
+async function grab(entry) {
+  const blobs = [];
+  for (const part of entry.parts) {
+    const reply = await realFetch(part);
+    if (!reply.ok) throw new Error('Missing file ' + part + ' (' + reply.status + ')');
+    const reader = reply.body.getReader(), bits = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bits.push(value); got += value.length;
+      const pct = Math.min(99, Math.round(got / total * 100));
+      fill.style.width = pct + '%'; play.textContent = 'Loading ' + pct + '%';
+    }
+    blobs.push(...bits);
+  }
+  const blob = new Blob(blobs);
+  return entry.gzip ? new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob() : blob;
+}
+async function boot() {
+  const files = await (await realFetch('files.json')).json();
+  total = Object.values(files).reduce((sum, f) => sum + f.bytes, 0);
+  const ready = {};
+  await Promise.all(Object.entries(files).map(async ([name, entry]) => { ready[name] = await grab(entry); }));
+  window.fetch = (input, init) => {
+    const name = String(input.url || input).split('/').pop().split('?')[0];
+    if (!ready[name]) return realFetch(input, init);
+    return Promise.resolve(new Response(ready[name], { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
+  };
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) throw new Error('This browser is missing: ' + missing.join(', '));
+  play.textContent = 'Play'; play.disabled = false; $('bar').style.display = 'none';
+  play.focus();
+  play.onclick = async () => {
+    play.disabled = true; play.textContent = 'Starting...';
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      const engine = new Engine({ canvas: $('canvas'), executable: 'game', mainPack: 'game.pck', args: [], canvasResizePolicy: 2, focusCanvas: true, experimentalVK: false, gdextensionLibs: [], ensureCrossOriginIsolationHeaders: false, serviceWorker: '' });
+      await engine.startGame();
+      for (const name in ready) delete ready[name];
+      $('front').remove(); $('canvas').focus();
+      if (document.fullscreenEnabled) $('full').style.display = 'block';
+    } catch (e) { fail(String(e.message || e)); }
+  };
+}
+$('full').onclick = () => { document.documentElement.requestFullscreen().catch(() => {}); $('full').blur(); $('canvas').focus(); };
+document.addEventListener('fullscreenchange', () => { $('full').style.display = document.fullscreenElement ? 'none' : 'block'; });
+addEventListener('pointerdown', () => $('canvas').focus());
+boot().catch(e => fail(String(e.message || e)));
+}
+</script>
+</body>
+</html>

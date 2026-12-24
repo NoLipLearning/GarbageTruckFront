@@ -1,0 +1,44 @@
+{
+  "_doc": "One shift: stops, trash and pay. Weights in pounds, pay in dollars. Places are in data/city.json.",
+  "pay_per_lb": 0.045,
+  "square_bonus": 15,
+  "clean_bonus": 20,
+  "litter_fine": 2,
+  "square_distance": 0.35,
+  "square_yaw": 0.12,
+  "shake_jolt": 3.0,
+  "fling": 0.12,
+  "pieces": {
+    "bag": {"model": "trashbag", "size": [0.44, 0.48, 0.42], "center_y": 0.27, "lb": 34},
+    "box": {"model": "cardboard_box_01", "size": [0.38, 0.34, 0.5], "center_y": 0.17, "lb": 14},
+    "crate": {"model": "plastic_crate_01", "size": [0.3, 0.26, 0.42], "center_y": 0.13, "lb": 18},
+    "tire": {"model": "old_tyre", "size": [0.58, 0.58, 0.17], "center_y": 0.0, "lb": 46},
+    "barrel": {"model": "barrel_03", "size": [0.55, 0.85, 0.55], "center_y": 0.43, "lb": 120},
+    "sofa": {"model": "sofa_01", "size": [1.5, 0.75, 0.62], "center_y": 0.4, "lb": 160}
+  },
+  "unstick_fine": 0,
+  "landfill_mix": {"bag": 10, "box": 5, "crate": 2, "tire": 1},
+  "loads": {
+    "food": {"bag": 15, "box": 10, "crate": 3},
+    "bags": {"bag": 22, "box": 4, "crate": 4},
+    "heavy": {"sofa": 1, "barrel": 1, "tire": 12, "bag": 8},
+    "crates": {"crate": 14, "box": 8, "bag": 10, "barrel": 1},
+    "mixed": {"bag": 12, "box": 8, "crate": 4, "tire": 3},
+    "boxes": {"box": 22, "bag": 10},
+    "sofas": {"sofa": 2, "bag": 10, "box": 4}
+  },
+  "stops": [
+    {"name": "King Pizza", "color": [0.06, 0.2, 0.34], "load": "food", "stuck": 0.12},
+    {"name": "Harbor Laundry", "color": [0.05, 0.22, 0.12], "load": "bags", "stuck": 0.2},
+    {"name": "Ashby Tire & Sofa", "color": [0.3, 0.07, 0.05], "load": "heavy", "stuck": 0.2},
+    {"name": "Pho 88", "color": [0.06, 0.2, 0.34], "load": "food", "stuck": 0.12},
+    {"name": "Bay Hardware", "color": [0.34, 0.2, 0.04], "load": "crates", "stuck": 0.2},
+    {"name": "Night Owl Diner", "color": [0.05, 0.22, 0.12], "load": "food", "stuck": 0.2},
+    {"name": "Pawn & Loan", "color": [0.2, 0.2, 0.22], "load": "mixed", "stuck": 0.12},
+    {"name": "Donut Hut", "color": [0.3, 0.07, 0.05], "load": "boxes", "stuck": 0.2},
+    {"name": "Dockside Books", "color": [0.06, 0.2, 0.34], "load": "boxes", "stuck": 0.2},
+    {"name": "Second Hand Sofas", "color": [0.34, 0.2, 0.04], "load": "sofas", "stuck": 0.12},
+    {"name": "24 Hour Market", "color": [0.05, 0.22, 0.12], "load": "bags", "stuck": 0.2},
+    {"name": "Taco Garage", "color": [0.3, 0.07, 0.05], "load": "heavy", "stuck": 0.2}
+  ]
+}

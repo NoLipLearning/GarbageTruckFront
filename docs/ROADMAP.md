@@ -15,6 +15,12 @@ Rear loader, front loader, landfill dozer. Hand-made map up to 4 km².
 - [x] M0.4 `docs/DECISIONS.md` with D-001..D-004 from TECH_ARCHITECTURE.md and the D-002 numeric trigger (fails the Slice Gate fps or net criteria twice).
 **Accept:** CI green on a PR; `scripts/test.sh` exits 0.
 
+## M0.4b Solo lift test (D-007, asked for by Eric 2026-12-23)
+- [x] One front loader, one alley, three dumpsters: drive, spear, throw over the cab, set back down. Main scene of the project.
+- [x] A bot clears the alley with the player's own inputs in `tests/unit/test_route.gd`.
+- [x] A whole solo shift (D-008): six blocks, twelve stops, light traffic, route arrows and map, load gauge, landfill with a scale and a dump. A bot works it start to finish in the same test file.
+**Accept:** GUT green. Human: Eric plays it and says the lift feels great.
+
 ## M0.5 Netcode spike (throwaway, 1-2 sessions)
 - [ ] Two peers over ENet with a 150 ms simulated-latency option. Cube "truck" (driver owns physics), a seat slot on its back step.
 - [ ] Rider attaches to the slot (no physics while riding), detaches with physics on step-off.
