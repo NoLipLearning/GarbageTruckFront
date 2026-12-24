@@ -31,7 +31,7 @@ static func create(piece_kind: String, data: Dictionary) -> TrashPiece:
 	piece.freeze = true
 	piece.angular_damp = 1.2
 	piece.linear_damp = 0.05
-	var visual := ArtKit.model(data["model"])
+	var visual := BlockKit.model(data["model"])
 	visual.position.y = -float(data["center_y"])
 	piece.add_child(visual)
 	var box := BoxShape3D.new()

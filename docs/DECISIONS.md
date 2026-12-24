@@ -55,9 +55,10 @@ Same limits as D-007: one player, placeholder art, `slice/` assumes a single tru
 ## D-009 Blocky look and a wacky crew (2026-12-23)
 Eric asked to "make the game more blocky", make the interlocking feel better and add
 wacky character design, with options to choose from. Blocky replaces the realistic look
-of D-007 and D-008. All blocky art is built in code (`world/block_kit.gd`,
-`world/crew_kit.gd`), so three looks and three crews can be flipped with L and K.
-**Open:** Eric picks one look and one crew. Then the others, the switch and the old
-photo textures go.
+of D-007 and D-008. Three looks and three crews were built to choose from.
+**Picked by Eric (2026-12-24):** little cubes everywhere, and the crew with junk for heads.
+The other looks and crews, the switch and the old photo textures are gone (see git history
+at 555c366). Models are baked into cubes ahead of time: sources in `game/bake/`, result in
+`game/assets/cubes/`, drawn by one shader (`world/blocky.gdshader`).
 The forks now guide themselves in and lock with pins (`latch` in `data/front_loader.json`).
-Crew styles are original; the goofballs use made-up creature colours, never real skin tones.
+The crew designs are original.

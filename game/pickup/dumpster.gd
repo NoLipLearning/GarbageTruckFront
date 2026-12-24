@@ -23,7 +23,7 @@ signal lid_slapped(strength: float)
 func setup(stop: Dictionary, place: Transform3D, piece_data: Dictionary, rng: RandomNumberGenerator) -> void:
 	stop_name = stop["name"]
 	var tint: Array = stop["color"]
-	var visual := ArtKit.model("dumpster", {"dump": Color(tint[0], tint[1], tint[2])})
+	var visual := BlockKit.model("dumpster", {"dump": Color(tint[0], tint[1], tint[2])})
 	add_child(visual)
 	_lids = [visual.find_child("LidL", true, false), visual.find_child("LidR", true, false)]
 	collision_layer = 4

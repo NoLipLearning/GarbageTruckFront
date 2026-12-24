@@ -8,10 +8,9 @@ const ACTIONS := {
 	&"gas": [KEY_W], &"reverse": [KEY_S], &"steer_left": [KEY_A], &"steer_right": [KEY_D],
 	&"arm_up": [KEY_UP, KEY_E], &"arm_down": [KEY_DOWN, KEY_Q], &"brake": [KEY_SPACE],
 	&"camera": [KEY_C], &"restart": [KEY_R], &"horn": [KEY_H],
-	&"dump": [KEY_F], &"unstick": [KEY_T], &"look": [KEY_L], &"crew": [KEY_K],
+	&"dump": [KEY_F], &"unstick": [KEY_T],
 }
-const LOOK_NAMES: Array[String] = ["", "big smooth blocks", "little cubes", "studded bricks"]
-const CREW_NAMES: Array[String] = ["noodle-arm goofballs", "junk for heads", "city critters"]
+const CREW: Array[String] = ["crew_lou", "crew_mae", "crew_dre", "crew_gus"]
 const HEAVY_SOUND := ["tire", "barrel", "crate"]
 
 var data: Dictionary
@@ -70,11 +69,8 @@ func _ready() -> void:
 	_street_crew()
 	_hud.map.fit(roads)
 	_hud.touch_input.connect(_on_touch)
-	_hud.style_picked.connect(_button)
 	restart()
 	_camera.current = true
-	if BlockKit.blocky():
-		_hud.set_style("Look %d of 3: %s" % [BlockKit.look, LOOK_NAMES[BlockKit.look]], "Crew %d of 3: %s" % [CrewKit.style + 1, CREW_NAMES[CrewKit.style]])
 	if "--bot" in OS.get_cmdline_user_args():
 		add_bot()
 
@@ -90,25 +86,11 @@ func add_bot(with_traffic := true) -> RouteBot:
 	return bot
 
 
-## Trying out styles: the next look or crew, starting the shift over in it.
-func _restyle(world: bool) -> void:
-	_hud.pop("Changing...", SliceHud.AMBER, 60)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if world:
-		BlockKit.look = (BlockKit.look % 3 + 1) as BlockKit.Look
-	else:
-		CrewKit.style = ((CrewKit.style + 1) % 3) as CrewKit.Style
-	get_tree().reload_current_scene()
-
-
 ## The crew sees you off from the sidewalk by the start.
 func _street_crew() -> void:
-	if not BlockKit.blocky():
-		return
 	var start := GameData.vec3(roads.config["start"]["at"])
 	for i in 4:
-		var member := CrewKit.figure(i as CrewKit.Who)
+		var member := BlockKit.model(CREW[i])
 		member.position = Vector3(start.x + 5.0 + i * 2.3, 0.16, -float(roads.config["road_half"]) - 0.9)
 		member.rotation.y = PI / 2 + 0.55
 		add_child(member)
@@ -236,7 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		_camera.turn((event as InputEventScreenDrag).relative)
 	elif event.is_pressed() and not event.is_echo():
-		for action: StringName in [&"camera", &"restart", &"horn", &"unstick", &"look", &"crew"]:
+		for action: StringName in [&"camera", &"restart", &"horn", &"unstick"]:
 			if event.is_action_pressed(action):
 				_button(action)
 
@@ -256,10 +238,6 @@ func _button(action: StringName) -> void:
 			unstick()
 		&"horn":
 			_sound.play("horn", -5.0)
-		&"look":
-			_restyle(true)
-		&"crew":
-			_restyle(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -487,7 +465,7 @@ func _sparks(at: Vector3, way: Vector3) -> void:
 	burst.scale_amount_min = 0.5
 	var cube := BoxMesh.new()
 	cube.size = Vector3.ONE * 0.07
-	cube.material = ArtKit.flat(Color(1.0, 0.7, 0.15), 0.4, 0.0, 2.0)
+	cube.material = ArtKit.glowing(Color(1.0, 0.7, 0.15), 2.0)
 	burst.mesh = cube
 	burst.position = at
 	add_child(burst)

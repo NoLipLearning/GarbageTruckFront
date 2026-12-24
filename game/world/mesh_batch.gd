@@ -6,7 +6,6 @@ extends RefCounted
 const CELL := 56.0
 
 var _groups: Dictionary = {}
-var _dressed: Dictionary = {}
 
 
 ## `near` and `far` are the camera distances between which the copies are drawn (0 = no limit).
@@ -43,26 +42,8 @@ func flush(parent: Node3D) -> void:
 		node.visibility_range_end = key[6]
 		if key[1]:
 			node.material_override = key[1]
-		else:
-			many.mesh = _dress(key[0])
 		node.multimesh = many
 		if not key[2]:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
 	_groups.clear()
-	_dressed.clear()
-
-
-## The mesh with game materials in place of the named placeholders from its .glb.
-func _dress(mesh: Mesh) -> Mesh:
-	if not _dressed.has(mesh):
-		var dressed := mesh.duplicate() as Mesh
-		for i in dressed.get_surface_count():
-			var source := dressed.surface_get_material(i)
-			if source is ShaderMaterial:
-				continue  # blocky art comes finished
-			var part := source.resource_name if source else ""
-			var paint := ArtKit.vehicle_material(part, {}, 0.0)
-			dressed.surface_set_material(i, paint if paint else ArtKit.textured(part))
-		_dressed[mesh] = dressed
-	return _dressed[mesh]

@@ -88,7 +88,7 @@ func _init() -> void:
 
 
 func _build_visual() -> void:
-	var visual := ArtKit.model("truck")
+	var visual := BlockKit.model("truck")
 	add_child(visual)
 	_arm_node = visual.find_child("Arm", true, false)
 	_fork_node = visual.find_child("Fork", true, false)
@@ -99,7 +99,7 @@ func _build_visual() -> void:
 		wheels[i].node_rest = wheels[i].node.position
 	for side: String in ["L", "R"]:
 		_rams.append([visual.find_child("LiftBase" + side, true, false), visual.find_child("LiftRod" + side, true, false)])
-	_blade = ArtKit.box(self, Vector3(1.8, 1.5, 0.12), Vector3(0, 2.65, -1.76), ArtKit.paint(Color(0.55, 0.42, 0.12), 0.5, 0.3, 0.9))
+	_blade = BlockKit.box(self, Vector3(1.8, 1.5, 0.12), Vector3(0, 2.65, -1.76), Color(0.86, 0.68, 0.24))
 	_build_door()
 	_build_pins()
 	_add_driver()
@@ -109,10 +109,10 @@ func _build_visual() -> void:
 func _build_door() -> void:
 	_door_node.position = Vector3(0, 3.55, 5.12)
 	add_child(_door_node)
-	ArtKit.box(self, Vector3(1.9, 1.95, 0.04), Vector3(0, 2.5, 5.09), ArtKit.flat(Color(0.015, 0.015, 0.015), 0.9))
-	ArtKit.box(_door_node, Vector3(2.1, 2.15, 0.1), Vector3(0, -1.05, 0.06), ArtKit.paint(Color(0.035, 0.23, 0.12), 0.28, 0.0, 0.55, 2.5))
+	BlockKit.box(self, Vector3(1.9, 1.95, 0.04), Vector3(0, 2.5, 5.09), Color(0.08, 0.08, 0.10))
+	BlockKit.box(_door_node, Vector3(2.1, 2.15, 0.1), Vector3(0, -1.05, 0.06), BlockKit.PAINTS["paint"])
 	for x: float in [-0.7, 0.7]:
-		ArtKit.box(_door_node, Vector3(0.1, 2.05, 0.08), Vector3(x, -1.05, 0.13), ArtKit.paint(Color(0.03, 0.19, 0.1), 0.35, 0.0, 0.6, 2.5))
+		BlockKit.box(_door_node, Vector3(0.1, 2.05, 0.08), Vector3(x, -1.05, 0.13), BlockKit.PAINTS["paint2"])
 	for line: Array in [["27", -0.75, 0.009], ["KEEP BACK 50 FT", -1.3, 0.0022]]:
 		var label := Label3D.new()
 		label.text = line[0]
@@ -132,8 +132,8 @@ func _build_pins() -> void:
 		var pin := Node3D.new()
 		pin.position = Vector3(side * PIN_OPEN, 0.02, -0.62)
 		_fork_node.add_child(pin)
-		ArtKit.box(pin, Vector3(0.34, 0.3, 0.34), Vector3.ZERO, ArtKit.flat(Color(1.0, 0.75, 0.05), 0.4))
-		ArtKit.box(pin, Vector3(0.12, 0.42, 0.42), Vector3(side * 0.2, 0, 0), ArtKit.flat(Color(0.08, 0.08, 0.09), 0.5))
+		BlockKit.box(pin, Vector3(0.34, 0.3, 0.34), Vector3.ZERO, Color(1.0, 0.75, 0.05))
+		BlockKit.box(pin, Vector3(0.12, 0.42, 0.42), Vector3(side * 0.2, 0, 0), Color(0.15, 0.15, 0.18))
 		_pins.append(pin)
 
 
@@ -143,37 +143,12 @@ func _slide_pins(to: float, time: float) -> void:
 		move.tween_property(_pins[i], "position:x", to * (-1.0 if i == 0 else 1.0), time)
 
 
-## Lou, the driver: a simple placeholder figure in the original blue kepi (docs/CHARACTERS.md).
+## Lou, the driver, with a dumpster for a head (docs/CHARACTERS.md).
 func _add_driver() -> void:
-	var lou := Node3D.new()
-	lou.position = Vector3(-0.55, 1.75, -3.42)
+	var lou := BlockKit.model("crew_lou_driving")
+	lou.position = Vector3(-0.55, 1.42, -3.75)
+	lou.scale = Vector3.ONE * 0.54
 	add_child(lou)
-	if BlockKit.blocky():
-		var figure := CrewKit.figure(CrewKit.Who.LOU, true)
-		figure.scale = Vector3.ONE * 0.72
-		lou.add_child(figure)
-		return
-	var vest := ArtKit.flat(Color(0.95, 0.42, 0.05), 0.8)
-	var skin := ArtKit.flat(Color(0.72, 0.48, 0.36), 0.7)
-	ArtKit.box(lou, Vector3(0.44, 0.58, 0.26), Vector3(0, 0.3, 0), vest)
-	ArtKit.box(lou, Vector3(0.45, 0.06, 0.27), Vector3(0, 0.32, 0), ArtKit.flat(Color(0.9, 0.95, 0.6), 0.3, 0.0, 0.3))
-	for side: float in [-1.0, 1.0]:
-		var sleeve := ArtKit.box(lou, Vector3(0.11, 0.11, 0.5), Vector3(side * 0.25, 0.32, -0.28), ArtKit.flat(Color(0.1, 0.2, 0.4), 0.9))
-		sleeve.rotation = Vector3(0.12, side * 0.12, 0)
-	var head := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.125
-	ball.height = 0.29
-	head.mesh = ball
-	head.material_override = skin
-	head.position = Vector3(0, 0.76, -0.02)
-	lou.add_child(head)
-	ArtKit.box(lou, Vector3(0.19, 0.12, 0.1), Vector3(0, 0.68, -0.08), ArtKit.flat(Color(0.32, 0.12, 0.05), 0.95))
-	var hat := ArtKit.model("kepi_blue")
-	hat.position = Vector3(0, 0.82, -0.02)
-	hat.rotation.y = PI
-	hat.scale = Vector3.ONE * 1.1
-	lou.add_child(hat)
 
 
 func _add_box(size: Vector3, at: Vector3) -> CollisionShape3D:

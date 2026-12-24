@@ -2,6 +2,14 @@ extends GutTest
 ## Plays parts of a shift with a bot that uses the player's own inputs.
 
 
+## Running flat out on a busy computer can fill Jolt's job queue. Jolt then waits and carries
+## on, so that one engine message is not a failure. Every other error still is.
+func after_each() -> void:
+	for error: GutTrackedError in get_errors():
+		if error.is_engine_error() and "Jolt Physics job system exceeded the maximum number of jobs" in str(error.code, error.rationale):
+			error.handled = true
+
+
 func _game() -> RouteGame:
 	var game := RouteGame.new()
 	add_child_autofree(game)

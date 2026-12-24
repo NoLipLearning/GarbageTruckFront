@@ -68,7 +68,7 @@ func _body(kind: String, color: Color) -> RigidBody3D:
 	body.collision_mask = 1 | 2
 	body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	body.freeze = true
-	var visual := ArtKit.model(kind, {"paint": color, "dirt": 0.15, "lamp": 0.8})
+	var visual := BlockKit.model(kind, {"paint": color})
 	for mesh in ArtKit.meshes(visual):
 		mesh.visibility_range_end = 150.0
 	body.add_child(visual)

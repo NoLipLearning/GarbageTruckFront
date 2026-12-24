@@ -12,7 +12,6 @@ Follow the yellow arrows to each dumpster, empty all twelve, then dump the load 
 | Unstick | T | Back | UNSTICK |
 | Horn | H | press left stick | |
 | Start over | R twice | Start twice | AGAIN twice |
-| Next look, next crew (trying out styles) | L, K | | tap the labels |
 | Look around | drag the mouse | | drag |
 
 Watch the bot work a shift: `godot --path game -- --bot`.
@@ -29,3 +28,9 @@ cd game && mkdir -p export/web && godot --headless --export-release Web export/w
 python tools/web/pack_web.py game/export/web OUT --cover some_screenshot.jpg
 ```
 `OUT` is a plain static site. The page itself is `web/index.html`.
+
+## Changing how things look
+Source models are in `game/bake/models/`, paint colours in `world/block_kit.gd` and the crew
+in `bake/crew_design.gd`. After a change, turn them into cubes again:
+
+    godot --headless --path game -s bake/bake_cubes.gd

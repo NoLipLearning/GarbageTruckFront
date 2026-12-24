@@ -36,11 +36,12 @@ permission for a cameo, record it in `docs/DECISIONS.md` first.
 ### "Rookie" and "Old Timer"
 - Plain modern sanitation workers, so not everyone has to play a bit character.
 
-## Wacky crew styles (proposals, D-009)
-All original, built in `game/world/crew_kit.gd`. Eric picks one.
-- **Noodle-arm goofballs**: huge noses, tall hair, floppy arms, made-up creature colours.
-- **Junk for heads**: a dumpster, a traffic cone, a boom box and a toilet.
-- **Alley animals**: a raccoon, a seagull, a rat and a bulldog.
+## The look: junk for heads (D-009)
+Picked by Eric. Original designs in `game/bake/crew_design.gd`, made of little cubes.
+- **Lou**: a dumpster with a lid that flaps like a mouth, a moustache and the blue kepi.
+- **Mae**: a grumpy traffic cone.
+- **Dre**: a boom box with speaker eyes.
+- **Gus**: an old toilet.
 
 ## NPCs
 - **Dispatcher Dot**: radio voice; gives routes, scolds you for missed cans.

@@ -32,9 +32,9 @@ func build(roads: RoadMap) -> void:
 	_trash()
 	_fences()
 	_finish()
-	_dozer = ArtKit.model("dozer")
+	_dozer = BlockKit.model("dozer")
 	add_child(_dozer)
-	var compactor := ArtKit.model("compactor")
+	var compactor := BlockKit.model("compactor")
 	compactor.position = Vector3(_bench.x + 30, _height(_bench.x + 30, _bench.y - 36), _bench.y - 36)
 	compactor.rotation = Vector3(0.2, 0.9, 0)
 	add_child(compactor)
@@ -50,54 +50,23 @@ func _height(x: float, z: float) -> float:
 	var height := rise * tall + bumps
 	if local.y > 0.0:
 		height *= smoothstep(9.0, 24.0, absf(x - _road_x))
-	if BlockKit.blocky():
-		return snappedf(maxf(0.0, height), 1.0) - 0.02
-	return maxf(0.0, height) - 0.02
+	return snappedf(maxf(0.0, height), 1.0) - 0.02
 
 
 func _ground() -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var low := Vector2(_bench.x - 120, _bench.y - 90)
-	var columns := int(240.0 / STEP)
-	var rows := int((CITY_EDGE_Z - low.y) / STEP)
-	if BlockKit.blocky():
-		for j in rows:
-			for i in columns:
-				var x := low.x + (i + 0.5) * STEP
-				var z := low.y + (j + 0.5) * STEP
-				var top := _height(x, z)
-				_batch.add(_unit_box, Transform3D(Basis.from_scale(Vector3(STEP, 8.0, STEP)), Vector3(x, top - 4.0, z)), Color(0.80, 0.60, 0.40).darkened(0.05 * ((i + j) % 2) + 0.03 * fposmod(top, 3.0)), BlockKit.material(Color.WHITE, true), false)
-		return
-	for j in rows + 1:
-		for i in columns + 1:
-			var x := low.x + i * STEP
-			var z := low.y + j * STEP
-			tool.set_uv(Vector2(x, z) * 0.16)
-			tool.add_vertex(Vector3(x, _height(x, z), z))
-	for j in rows:
-		for i in columns:
-			var a := j * (columns + 1) + i
-			for index: int in [a, a + 1, a + columns + 1, a + 1, a + columns + 2, a + columns + 1]:
-				tool.add_index(index)
-	tool.generate_normals()
-	tool.generate_tangents()
-	var ground := MeshInstance3D.new()
-	ground.mesh = tool.commit()
-	var mud := StandardMaterial3D.new()
-	mud.albedo_texture = ArtKit.texture("mud_diff")
-	mud.albedo_color = Color(0.5, 0.43, 0.35)
-	mud.normal_enabled = true
-	mud.normal_texture = ArtKit.texture("mud_nor")
-	mud.roughness = 0.95
-	ground.material_override = mud
-	add_child(ground)
+	for j in int((CITY_EDGE_Z - low.y) / STEP):
+		for i in int(240.0 / STEP):
+			var x := low.x + (i + 0.5) * STEP
+			var z := low.y + (j + 0.5) * STEP
+			var top := _height(x, z)
+			_batch.add(_unit_box, Transform3D(Basis.from_scale(Vector3(STEP, 8.0, STEP)), Vector3(x, top - 4.0, z)), Color(0.80, 0.60, 0.40).darkened(0.05 * ((i + j) % 2) + 0.03 * fposmod(top, 3.0)), ArtKit.tinted(), false)
 
 
 func _road_in(scale_z: float) -> void:
 	var from := CITY_EDGE_Z + 11.0
 	var to := _bench.y + _half.y + 14.0
-	_box(Vector3(9.0, 0.06, from - to), Vector3(_road_x, 0.0, (from + to) / 2), ArtKit.tiled("asphalt010", 0.2, Color(0.8, 0.77, 0.72)), false, 0.0, false)
+	_box(Vector3(9.0, 0.06, from - to), Vector3(_road_x, 0.0, (from + to) / 2), ArtKit.surface("asphalt", Color(0.8, 0.77, 0.72)), false, 0.0, false)
 	for side: float in [-1.0, 1.0]:
 		var z := from - 2.0
 		while z > to:
@@ -108,16 +77,16 @@ func _road_in(scale_z: float) -> void:
 
 
 func _scale_house(z: float) -> void:
-	_box(Vector3(3.6, 0.1, 14.0), Vector3(_road_x, 0.03, z), ArtKit.flat(Color(0.32, 0.33, 0.34), 0.5, 0.5), false, 0.0, false)
-	var yellow := ArtKit.flat(Color(0.9, 0.62, 0.05), 0.6)
+	_box(Vector3(3.6, 0.1, 14.0), Vector3(_road_x, 0.03, z), ArtKit.flat(Color(0.32, 0.33, 0.34)), false, 0.0, false)
+	var yellow := ArtKit.flat(Color(0.9, 0.62, 0.05))
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(0.18, 0.12, 14.0), Vector3(_road_x + side * 1.9, 0.06, z), yellow, false, 0.0, false)
-	var wall := ArtKit.flat(Color(0.78, 0.76, 0.7), 0.8)
+	var wall := ArtKit.flat(Color(0.78, 0.76, 0.7))
 	_box(Vector3(3.2, 2.9, 6.0), Vector3(_road_x - 6.6, 1.45, z), wall)
-	_box(Vector3(3.8, 0.25, 6.8), Vector3(_road_x - 6.6, 3.0, z), ArtKit.flat(Color(0.2, 0.32, 0.24), 0.7))
-	_box(Vector3(0.1, 1.0, 3.0), Vector3(_road_x - 4.98, 1.7, z), ArtKit.flat(Color(0.05, 0.07, 0.08), 0.1), false, 0.0, false)
-	_box(Vector3(0.2, 5.4, 0.2), Vector3(_road_x + 5.6, 2.7, z - 7), ArtKit.flat(Color(0.2, 0.2, 0.2), 0.6))
-	_box(Vector3(5.6, 1.7, 0.2), Vector3(_road_x + 3.6, 5.6, z - 7), ArtKit.flat(Color(0.03, 0.035, 0.03), 0.5))
+	_box(Vector3(3.8, 0.25, 6.8), Vector3(_road_x - 6.6, 3.0, z), ArtKit.flat(Color(0.2, 0.32, 0.24)))
+	_box(Vector3(0.1, 1.0, 3.0), Vector3(_road_x - 4.98, 1.7, z), ArtKit.flat(Color(0.05, 0.07, 0.08)), false, 0.0, false)
+	_box(Vector3(0.2, 5.4, 0.2), Vector3(_road_x + 5.6, 2.7, z - 7), ArtKit.flat(Color(0.2, 0.2, 0.2)))
+	_box(Vector3(5.6, 1.7, 0.2), Vector3(_road_x + 3.6, 5.6, z - 7), ArtKit.flat(Color(0.03, 0.035, 0.03)))
 	_readout = _board("0 LB", Vector3(_road_x + 3.6, 5.35, z - 6.88), 0.011, Color(1.0, 0.35, 0.1))
 	_board("PORT ASHBY LANDFILL", Vector3(_road_x + 3.6, 6.15, z - 6.88), 0.0055, Color(0.95, 0.92, 0.84))
 
@@ -140,13 +109,13 @@ func show_weight(pounds: float) -> void:
 
 
 func _tip_zone(middle: Vector2, half: Vector2) -> void:
-	var paint := ArtKit.flat(Color(0.95, 0.5, 0.05), 0.8)
+	var paint := ArtKit.flat(Color(0.95, 0.5, 0.05))
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var at := Vector3(middle.x + sx * half.x, 0, middle.y + sz * half.y)
-			_box(Vector3(0.12, 2.2, 0.12), at + Vector3(0, 1.1, 0), ArtKit.flat(Color(0.8, 0.8, 0.78), 0.7))
+			_box(Vector3(0.12, 2.2, 0.12), at + Vector3(0, 1.1, 0), ArtKit.flat(Color(0.8, 0.8, 0.78)))
 			_box(Vector3(0.9, 0.5, 0.04), at + Vector3(0.45, 1.95, 0), paint)
-	_box(Vector3(0.2, 3.2, 0.2), Vector3(middle.x, 1.6, middle.y - half.y - 1.5), ArtKit.flat(Color(0.3, 0.28, 0.25), 0.8))
+	_box(Vector3(0.2, 3.2, 0.2), Vector3(middle.x, 1.6, middle.y - half.y - 1.5), ArtKit.flat(Color(0.3, 0.28, 0.25)))
 	_box(Vector3(4.6, 1.3, 0.12), Vector3(middle.x, 3.4, middle.y - half.y - 1.5), paint)
 	_board("DUMP HERE", Vector3(middle.x, 3.4, middle.y - half.y - 1.42), 0.012, Color(0.08, 0.05, 0.02))
 
@@ -164,12 +133,12 @@ func _trash() -> void:
 		var tint := TRASH_TINTS[_rng.randi() % TRASH_TINTS.size()].darkened(_rng.randf_range(0.15, 0.6))
 		var far := 170.0 if i % 3 == 0 else 110.0
 		if _rng.randf() < 0.55:
-			var flat_box := Basis.from_euler(Vector3(_rng.randf_range(-0.6, 0.6), spin, _rng.randf_range(-0.6, 0.6))) * Basis.from_scale(Vector3(_rng.randf_range(0.4, 1.5), _rng.randf_range(0.06, 0.5), _rng.randf_range(0.3, 1.1)))
-			_batch.add(_unit_box, Transform3D(flat_box, at), tint, ArtKit.tinted(), false, 0.0, far)
+			var size := Vector3(_rng.randi_range(1, 3), _rng.randi_range(1, 2), _rng.randi_range(1, 3)) * 0.5
+			_batch.add(_unit_box, Transform3D(Basis.from_scale(size), (at / 0.5).round() * 0.5 + Vector3(0, size.y / 2 - 0.12, 0)), tint, ArtKit.tinted(), false, 0.0, far)
 		elif _rng.randf() < 0.75:
-			_prop("trashbag", at, spin, _rng.randf_range(1.2, 2.4), Color.WHITE.darkened(_rng.randf() * 0.7), far)
+			_prop("trashbag_heap", at, spin, _rng.randf_range(1.2, 2.4), Color.WHITE.darkened(_rng.randf() * 0.7), far)
 		else:
-			_prop(["cardboard_box_01", "old_tyre", "plastic_crate_01"][_rng.randi() % 3], at, spin, _rng.randf_range(1.0, 1.6), Color.WHITE, 90.0)
+			_prop(["cardboard_box_01_heap", "old_tyre_heap", "plastic_crate_01_heap"][_rng.randi() % 3], at, spin, _rng.randf_range(1.0, 1.6), Color.WHITE, 90.0)
 
 
 ## Keep the truck off the steep ground.
